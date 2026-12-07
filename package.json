@@ -1,50 +1,80 @@
 {
-  "name": "react-native-icon",
-  "version": "2.0.1",
-  "description": "Generate a typed AppIcon component from your SVG/PNG assets, rendered with react-native-svg.",
+  "name": "react-native-typed-icons",
+  "version": "3.0.0",
+  "description": "A typed icon component generated from your SVG, PNG, JPG and WebP files: one color prop recolours fill and stroke, rendered with react-native-svg.",
+  "keywords": [
+    "react-native",
+    "icons",
+    "icon",
+    "svg",
+    "svg-icons",
+    "react-native-svg",
+    "typescript",
+    "typed-icons",
+    "icon-component",
+    "autocomplete",
+    "codegen",
+    "generator",
+    "png",
+    "recolor",
+    "tint",
+    "ios",
+    "android",
+    "new-architecture",
+    "react-native-svg-transformer"
+  ],
+  "homepage": "https://github.com/sergeymild/react-native-icon#readme",
+  "bugs": {
+    "url": "https://github.com/sergeymild/react-native-icon/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sergeymild/react-native-icon.git"
+  },
+  "license": "MIT",
+  "author": "sergeymild <sergeymild@yandex.ru> (https://github.com/sergeymild)",
   "main": "src/index",
   "module": "src/index",
   "react-native": "src/index",
   "source": "src/index",
+  "types": "src/index.tsx",
+  "sideEffects": false,
+  "bin": {
+    "typed-icons": "bin/typed-icons.js"
+  },
   "files": [
     "src",
-    "lib",
-    "scripts",
-    "!lib/typescript/example",
-    "!**/__tests__",
-    "!**/__fixtures__",
-    "!**/__mocks__",
-    "!**/.*"
+    "!src/__tests__",
+    "scripts/icons/*.js",
+    "bin",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
   ],
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
+    "pretest": "node scripts/icons/generate.js icons",
     "test": "jest",
+    "pretypecheck": "node scripts/icons/generate.js icons",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "example": "yarn --cwd example",
-    "bootstrap": "yarn example && yarn install && yarn example pods",
+    "bench": "node benchmarks/run.js",
     "clean": "del-cli example/android/build example/android/app/build example/ios/build",
-    "postinstall": "cd scripts/icons && npm install"
+    "prepack": "node scripts/packStub.js stub",
+    "postpack": "node scripts/packStub.js restore"
   },
-  "keywords": [
-    "react-native",
-    "ios",
-    "android"
-  ],
-  "repository": "https://github.com/sergeymild/react-native-icon",
-  "author": "sergeymild <sergeymild@yandex.ru> (https://github.com/sergeymild)",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/sergeymild/react-native-icon/issues"
-  },
-  "homepage": "https://github.com/sergeymild/react-native-icon#readme",
-  "publishConfig": {
-    "registry": "https://registry.npmjs.org/"
+  "dependencies": {
+    "image-size": "^2.0.2"
   },
   "devDependencies": {
     "@react-native/eslint-config": "^0.76.0",
     "@testing-library/react-native": "^12.9.0",
     "@types/jest": "^29.5.12",
     "@types/react": "~18.3.12",
+    "@types/react-test-renderer": "^18.3.0",
     "eslint": "^8.4.1",
     "eslint-config-prettier": "^8.5.0",
     "eslint-plugin-prettier": "^4.0.0",
@@ -52,6 +82,7 @@
     "prettier": "^2.0.5",
     "react": "18.2.0",
     "react-native": "0.75.4",
+    "react-native-svg": "15.8.0",
     "react-test-renderer": "18.2.0",
     "typescript": "^5.0.0"
   },
@@ -59,32 +90,25 @@
     "@types/react": "18.3.12"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*",
-    "react-native-svg": "*"
+    "react": ">=18",
+    "react-native": ">=0.73",
+    "react-native-svg": ">=13"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   },
   "eslintConfig": {
     "root": true,
     "extends": [
       "@react-native",
       "prettier"
-    ],
-    "rules": {
-      "prettier/prettier": [
-        "error",
-        {
-          "quoteProps": "consistent",
-          "singleQuote": true,
-          "tabWidth": 2,
-          "trailingComma": "es5",
-          "useTabs": false
-        }
-      ]
-    }
+    ]
   },
   "eslintIgnore": [
     "node_modules/",
-    "lib/"
+    "example/",
+    "src/types/"
   ],
   "prettier": {
     "quoteProps": "consistent",

@@ -7,8 +7,7 @@
     "ios": "react-native run-ios",
     "start": "react-native start",
     "pods": "pod-install --quiet",
-    "installIconsDeps": "cd ../scripts/icons && yarn",
-    "generateIcons": "node ../scripts/icons/generate.js .",
+    "generateIcons": "node ../bin/typed-icons.js generate .",
     "e2e:build": "detox build --configuration ios.sim.debug",
     "e2e:test": "detox test --configuration ios.sim.debug"
   },

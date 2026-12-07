@@ -44,5 +44,5 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Build package
-        run: yarn prepack
+      - name: Pack package
+        run: npm pack --dry-run

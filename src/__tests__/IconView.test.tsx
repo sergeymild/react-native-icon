@@ -1,98 +1,456 @@
 import React from 'react'
-import { render } from '@testing-library/react-native'
+import { Image, StyleSheet, View } from 'react-native'
+import { configure, render } from '@testing-library/react-native'
 import { IconView } from '../IconView'
 
-function readProps(getByTestId: any) {
-  const node = getByTestId('app-icon')
-  return JSON.parse(node.props.accessibilityValue.text)
-}
+configure({ defaultIncludeHiddenElements: true })
 
-describe('IconView', () => {
-  it('forwards icon type, tint, stroke, color, resizeMode, testID', () => {
+const wide: any = 'wide_fill'
+const line: any = 'line_stroke'
+const box: any = 'box_both'
+const twoTone: any = 'two_tone'
+const photo: any = 'photo_png'
+
+describe('IconView accessibility and identity', () => {
+  it('puts testID on the root host element', () => {
+    const { getByTestId } = render(<IconView icon={wide} testID="my-icon" />)
+    const node = getByTestId('my-icon')
+    expect(node.props.testID).toBe('my-icon')
+    expect(node.props.accessibilityLabel).toBeUndefined()
+  })
+
+  it('exposes an image with a label when accessibilityLabel is given', () => {
     const { getByTestId } = render(
-      <IconView
-        icon={'test-icon' as any}
-        tint="#111"
-        stroke="#222"
-        color="#333"
-        resizeMode="contain"
-        testID="my-icon"
-      />
+      <IconView icon={wide} testID="i" accessibilityLabel="Home" />
     )
-    const p = readProps(getByTestId)
-    expect(p.type).toBe('test-icon')
-    expect(p.tint).toBe('#111')
-    expect(p.stroke).toBe('#222')
-    expect(p.color).toBe('#333')
-    expect(p.resizeMode).toBe('contain')
-    expect(p.testID).toBe('my-icon')
+    expect(getByTestId('i').props).toMatchObject({
+      accessible: true,
+      accessibilityRole: 'image',
+      accessibilityLabel: 'Home',
+    })
   })
 
-  it('maps size prop into a square width/height', () => {
-    const { getByTestId } = render(<IconView icon={'test-icon' as any} size={40} />)
-    const p = readProps(getByTestId)
-    expect(p.width).toBe(40)
-    expect(p.height).toBe(40)
+  it('hides the icon from accessibility without a label', () => {
+    const { getByTestId } = render(<IconView icon={wide} testID="i" />)
+    expect(getByTestId('i').props).toMatchObject({
+      accessible: false,
+      importantForAccessibility: 'no-hide-descendants',
+      accessibilityElementsHidden: true,
+    })
+    expect(getByTestId('i').props.accessibilityRole).toBeUndefined()
   })
 
-  it('width only → height keeps the icon aspect ratio (intrinsic 40x20)', () => {
-    const { getByTestId } = render(<IconView icon={'test-icon' as any} width={100} />)
-    const p = readProps(getByTestId)
-    // height = 100 * (20/40) = 50
-    expect(p.width).toBe(100)
-    expect(p.height).toBe(50)
-  })
-
-  it('height only → width keeps the icon aspect ratio (intrinsic 40x20)', () => {
-    const { getByTestId } = render(<IconView icon={'test-icon' as any} height={50} />)
-    const p = readProps(getByTestId)
-    // width = 50 * (40/20) = 100
-    expect(p.width).toBe(100)
-    expect(p.height).toBe(50)
-  })
-
-  it('both width and height are used as given (no aspect adjustment)', () => {
+  it('treats an empty label as decorative', () => {
     const { getByTestId } = render(
-      <IconView icon={'test-icon' as any} width={70} height={70} />
+      <IconView icon={wide} testID="i" accessibilityLabel="" />
     )
-    const p = readProps(getByTestId)
-    expect(p.width).toBe(70)
-    expect(p.height).toBe(70)
+    expect(getByTestId('i').props.accessible).toBe(false)
   })
 
-  it('falls back to intrinsic size when nothing is given', () => {
-    const { getByTestId } = render(<IconView icon={'test-icon' as any} />)
-    const p = readProps(getByTestId)
-    expect(p.width).toBe(40)
-    expect(p.height).toBe(20)
-  })
-
-  it('derives width/height from contentStyle dimensions', () => {
+  it('passes nativeID to the root', () => {
     const { getByTestId } = render(
-      <IconView icon={'test-icon' as any} contentStyle={{ width: 50, height: 60 }} />
+      <IconView icon={wide} testID="i" nativeID="native-1" />
     )
-    const p = readProps(getByTestId)
-    expect(p.width).toBe(50)
-    expect(p.height).toBe(60)
+    expect(getByTestId('i').props.nativeID).toBe('native-1')
   })
 
-  it('wraps the icon in a container View carrying containerStyle', () => {
+  it('keeps pointerEvents none on the root', () => {
+    const { getByTestId } = render(<IconView icon={wide} testID="i" />)
+    expect(getByTestId('i').props.pointerEvents).toBe('none')
+  })
+
+  it('forwards the ref to a host View', () => {
+    const ref = React.createRef<View>()
+    render(<IconView ref={ref} icon={wide} testID="i" />)
+    expect(ref.current).not.toBeNull()
+    expect(typeof ref.current?.measure).toBe('function')
+    expect((ref.current as any).props.testID).toBe('i')
+  })
+
+  it('has a display name', () => {
+    expect(IconView.displayName).toBe('IconView')
+  })
+
+  it('does not re-render with identical props', () => {
+    const tree = render(<IconView icon={wide} testID="i" size={10} />)
+    const before = tree.getByTestId('i')
+    tree.rerender(<IconView icon={wide} testID="i" size={10} />)
+    expect(tree.getByTestId('i')).toBe(before)
+  })
+})
+
+describe('IconView sizing', () => {
+  it('maps size into a square', () => {
+    const { getByTestId } = render(<IconView icon={wide} size={40} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 40 })
+  })
+
+  it('width only keeps the aspect ratio (40x20)', () => {
+    const { getByTestId } = render(<IconView icon={wide} width={100} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 100, height: 50 })
+  })
+
+  it('height only keeps the aspect ratio (40x20)', () => {
+    const { getByTestId } = render(<IconView icon={wide} height={50} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 100, height: 50 })
+  })
+
+  it('uses width and height as given', () => {
+    const { getByTestId } = render(<IconView icon={wide} width={70} height={30} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 70, height: 30 })
+  })
+
+  it('falls back to the intrinsic size, divided by scale', () => {
+    const plain = render(<IconView icon={wide} />)
+    expect(plain.getByTestId('svg-stub').props).toMatchObject({
+      width: 40,
+      height: 20,
+    })
+    const scaled = render(<IconView icon={wide} scale={2} />)
+    expect(scaled.getAllByTestId('svg-stub')[0]?.props).toMatchObject({
+      width: 20,
+      height: 10,
+    })
+  })
+
+  it('takes width and height from the style', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} style={{ width: 50, height: 60 }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 50, height: 60 })
+  })
+
+  it('takes width and height from contentStyle', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} contentStyle={{ width: 30, height: 10 }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 30, height: 10 })
+  })
+
+  it('ignores non-numeric style dimensions for sizing', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} style={{ width: '50%', height: '50%' }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('lets the width prop win over the style width', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} width={80} style={{ width: 50 }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 80, height: 40 })
+  })
+
+  it('renders size 0 as 0x0', () => {
+    const { getByTestId } = render(<IconView icon={wide} size={0} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 0, height: 0 })
+  })
+
+  it('applies the sized style to the root', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} testID="i" size={20} style={{ margin: 3 }} />
+    )
+    expect(StyleSheet.flatten(getByTestId('i').props.style)).toEqual({
+      margin: 3,
+      width: 20,
+      height: 20,
+    })
+  })
+})
+
+describe('IconView container', () => {
+  it('wraps the icon in a View with containerStyle', () => {
     const { toJSON, getByTestId } = render(
-      <IconView icon={'test-icon' as any} containerStyle={{ padding: 8 }} />
+      <IconView icon={wide} testID="i" containerStyle={{ padding: 8 }} />
     )
-    // Host tree root must be the wrapper View carrying containerStyle...
     const root = toJSON() as any
     expect(root.type).toBe('View')
     expect(root.props.style).toEqual({ padding: 8 })
-    // ...with the icon nested inside it.
-    expect(root.children[0].props.testID).toBe('app-icon')
-    expect(getByTestId('app-icon')).toBeTruthy()
+    expect(root.props.testID).toBeUndefined()
+    expect(getByTestId('i')).toBeTruthy()
   })
 
-  it('does not add a wrapper View when containerStyle is absent', () => {
-    const { toJSON } = render(<IconView icon={'test-icon' as any} />)
-    // Without containerStyle IconView returns the bare icon as the root (no wrapper).
+  it('has no wrapper without containerStyle', () => {
+    const { toJSON } = render(<IconView icon={wide} testID="i" />)
+    expect((toJSON() as any).props.testID).toBe('i')
+  })
+})
+
+describe('IconView single root', () => {
+  it('renders one host element for an svg', () => {
+    const { toJSON } = render(<IconView icon={wide} testID="i" />)
     const root = toJSON() as any
-    expect(root.props.testID).toBe('app-icon')
+    expect(root.props.testID).toBe('i')
+    expect(root.children).toBeNull()
+  })
+
+  it('keeps margin and backgroundColor on the single root', () => {
+    const { toJSON } = render(
+      <IconView
+        icon={wide}
+        testID="i"
+        size={20}
+        style={{ margin: 4, backgroundColor: '#fff' }}
+      />
+    )
+    const root = toJSON() as any
+    expect(root.children).toBeNull()
+    expect(StyleSheet.flatten(root.props.style)).toEqual({
+      margin: 4,
+      backgroundColor: '#fff',
+      width: 20,
+      height: 20,
+    })
+  })
+
+  it('applies layout-only contentStyle to the single root', () => {
+    const { toJSON } = render(
+      <IconView icon={wide} testID="i" contentStyle={{ margin: 3 }} />
+    )
+    const root = toJSON() as any
+    expect(root.children).toBeNull()
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject({ margin: 3 })
+  })
+
+  it('keeps directional margins on the single root', () => {
+    const { toJSON } = render(
+      <IconView icon={wide} testID="i" size={20} style={{ marginTop: 3, marginHorizontal: 2 }} />
+    )
+    expect((toJSON() as any).children).toBeNull()
+  })
+
+  it.each([
+    ['opacity', { opacity: 0.5 }],
+    ['transform', { transform: [{ scaleX: -1 }] }],
+    ['flex', { flex: 1 }],
+    ['elevation', { elevation: 2 }],
+  ])('keeps the wrapper and moves %s onto it for an svg', (_name, style) => {
+    const { toJSON } = render(
+      <IconView icon={wide} testID="i" size={20} style={style as any} />
+    )
+    const root = toJSON() as any
+    expect(root.children).toHaveLength(1)
+    expect(root.props.testID).toBe('i')
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject(style)
+    expect(root.children[0].props.style).toBeUndefined()
+  })
+
+  it.each([
+    ['opacity', { opacity: 0.5 }],
+    ['transform', { transform: [{ scaleX: -1 }] }],
+    ['flex', { flex: 1 }],
+    ['minHeight', { minHeight: 100 }],
+    ['aspectRatio', { aspectRatio: 2 }],
+  ])('keeps the wrapper and moves %s onto it for a raster icon', (_name, style) => {
+    const { toJSON } = render(
+      <IconView icon={photo} testID="i" size={20} style={style as any} />
+    )
+    const root = toJSON() as any
+    expect(root.children).toHaveLength(1)
+    expect(root.props.testID).toBe('i')
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject(style)
+    expect(StyleSheet.flatten(root.children[0].props.style)).toMatchObject({
+      width: 20,
+      height: 20
+    })
+    expect(StyleSheet.flatten(root.children[0].props.style)).not.toMatchObject(style)
+  })
+
+  it('keeps a single root for a raster icon with only safe style keys', () => {
+    const { toJSON } = render(
+      <IconView
+        icon={photo}
+        testID="i"
+        size={20}
+        style={{ margin: 3, backgroundColor: '#eee', alignSelf: 'center' }}
+      />
+    )
+    const root = toJSON() as any
+    expect(root.children).toBeNull()
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject({
+      margin: 3,
+      backgroundColor: '#eee'
+    })
+  })
+
+  it('keeps a wrapper that insets the icon when style has padding', () => {
+    const { toJSON } = render(
+      <IconView icon={wide} testID="i" size={20} style={{ padding: 8 }} />
+    )
+    const root = toJSON() as any
+    expect(root.props.testID).toBe('i')
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject({ padding: 8 })
+    expect(root.children).toHaveLength(1)
+  })
+
+  it('keeps the sized wrapper that the ref points to', () => {
+    const ref = React.createRef<View>()
+    const { toJSON } = render(
+      <IconView ref={ref} icon={wide} testID="i" size={20} style={{ margin: 2 }} />
+    )
+    const root = toJSON() as any
+    expect(root.props.testID).toBe('i')
+    expect(StyleSheet.flatten(root.props.style)).toEqual({
+      margin: 2,
+      width: 20,
+      height: 20,
+    })
+    expect(root.children).toHaveLength(1)
+  })
+
+  it.each([
+    ['borderWidth', { borderWidth: 2 }],
+    ['borderRadius with padding', { borderRadius: 4, paddingLeft: 2 }],
+    ['borderColor', { borderColor: '#000' }],
+    ['borderRadius', { backgroundColor: '#fff', borderRadius: 6 }],
+    ['overflow', { overflow: 'hidden' as const }],
+  ])('keeps a wrapper for %s', (_name, style) => {
+    const { toJSON } = render(<IconView icon={wide} testID="i" style={style} />)
+    expect((toJSON() as any).children).toHaveLength(1)
+  })
+
+  it('passes no style and does not flatten when none is given', () => {
+    const flatten = jest.spyOn(StyleSheet, 'flatten')
+    const { getByTestId } = render(<IconView icon={wide} testID="i" size={20} />)
+    expect(flatten).not.toHaveBeenCalled()
+    expect(getByTestId('i').props.style).toBeUndefined()
+    expect(getByTestId('i').props).toMatchObject({ width: 20, height: 20 })
+    flatten.mockRestore()
+  })
+
+  it('orders style, contentStyle and the resolved size on the single root', () => {
+    const { getByTestId } = render(
+      <IconView
+        icon={wide}
+        testID="i"
+        size={20}
+        style={{ margin: 1, width: 5 }}
+        contentStyle={{ margin: 2, zIndex: 3 }}
+      />
+    )
+    expect(StyleSheet.flatten(getByTestId('i').props.style)).toEqual({
+      margin: 2,
+      width: 20,
+      height: 20,
+      zIndex: 3,
+    })
+  })
+
+  it('treats only contentStyle as a style', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} testID="i" size={20} contentStyle={{ zIndex: 2 }} />
+    )
+    expect(StyleSheet.flatten(getByTestId('i').props.style)).toMatchObject({
+      zIndex: 2,
+    })
+  })
+
+  it('renders one host element for a raster icon', () => {
+    const { toJSON } = render(
+      <IconView
+        icon={photo}
+        testID="i"
+        size={30}
+        style={{ backgroundColor: '#eee', margin: 4 }}
+      />
+    )
+    const root = toJSON() as any
+    expect(root.type).toBe('Image')
+    expect(root.props.testID).toBe('i')
+    expect(root.children).toBeNull()
+  })
+})
+
+describe('IconView colours', () => {
+  it('colours the fill of a fill icon', () => {
+    const { getByTestId } = render(<IconView icon={wide} color="#111" />)
+    const props = getByTestId('svg-stub').props
+    expect(props.fill).toBe('#111')
+    expect(props.stroke).toBeUndefined()
+  })
+
+  it('uses tint when color is absent', () => {
+    const { getByTestId } = render(<IconView icon={wide} tint="#222" />)
+    expect(getByTestId('svg-stub').props.fill).toBe('#222')
+  })
+
+  it('prefers color over tint', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} color="#111" tint="#222" />
+    )
+    expect(getByTestId('svg-stub').props.fill).toBe('#111')
+  })
+
+  it('colours the stroke of a stroke icon', () => {
+    const { getByTestId } = render(<IconView icon={line} color="#333" />)
+    const props = getByTestId('svg-stub').props
+    expect(props.stroke).toBe('#333')
+    expect(props.fill).toBeUndefined()
+  })
+
+  it('applies an explicit stroke to a stroke icon without colour', () => {
+    const { getByTestId } = render(<IconView icon={line} stroke="#444" />)
+    expect(getByTestId('svg-stub').props.stroke).toBe('#444')
+  })
+
+  it('colours fill and stroke of a both icon', () => {
+    const { getByTestId } = render(<IconView icon={box} color="#555" />)
+    expect(getByTestId('svg-stub').props).toMatchObject({
+      fill: '#555',
+      stroke: '#555',
+    })
+  })
+
+  it('keeps an explicit stroke over color on a both icon', () => {
+    const { getByTestId } = render(
+      <IconView icon={box} color="#555" stroke="#666" />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({
+      fill: '#555',
+      stroke: '#666',
+    })
+  })
+
+  it('renders the original of a multi-colour icon without colour', () => {
+    const { getByTestId, queryByTestId } = render(<IconView icon={twoTone} />)
+    expect(getByTestId('svg-stub')).toBeTruthy()
+    expect(queryByTestId('svg-mono-stub')).toBeNull()
+  })
+
+  it('renders the mono variant of a multi-colour icon with color and stroke', () => {
+    const { getByTestId, queryByTestId } = render(
+      <IconView icon={twoTone} color="#777" stroke="#888" />
+    )
+    expect(queryByTestId('svg-stub')).toBeNull()
+    expect(getByTestId('svg-mono-stub').props).toMatchObject({
+      fill: '#777',
+      stroke: '#888',
+    })
+  })
+})
+
+describe('IconView raster icons', () => {
+  it('renders an Image sized by size', () => {
+    const { UNSAFE_getByType } = render(<IconView icon={photo} size={30} />)
+    const image = UNSAFE_getByType(Image)
+    expect(image.props.resizeMode).toBe('contain')
+    expect(image.props.style[0]).toMatchObject({ width: 30, height: 30 })
+  })
+
+  it('applies tintColor from color and resizeMode', () => {
+    const { UNSAFE_getByType } = render(
+      <IconView icon={photo} size={30} color="#999" resizeMode="cover" />
+    )
+    const image = UNSAFE_getByType(Image)
+    expect(image.props.style[0].tintColor).toBe('#999')
+    expect(image.props.resizeMode).toBe('cover')
+  })
+
+  it('renders size 0 as 0x0', () => {
+    const { UNSAFE_getByType } = render(<IconView icon={photo} size={0} />)
+    expect(UNSAFE_getByType(Image).props.style[0]).toMatchObject({
+      width: 0,
+      height: 0,
+    })
   })
 })

@@ -1,0 +1,311 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`generate matches the snapshot for a small icon set 1`] = `
+"/* eslint-disable */
+import React, { forwardRef, memo } from 'react'
+import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+// @ts-ignore
+import Svg0 from '../../fill_icon.svg'
+// @ts-ignore
+import Svg1 from '../../icons/stroke_icon.svg'
+
+export type AppIconType = 'fill_icon' | 'photo' | 'stroke_icon'
+
+export interface AppIconProps {
+  readonly type: AppIconType
+  readonly testID?: string
+  readonly nativeID?: string
+  readonly accessibilityLabel?: string
+  readonly style?: StyleProp<ViewStyle>
+  readonly containerStyle?: StyleProp<ViewStyle>
+  readonly isVisible?: boolean
+  readonly tint?: string
+  readonly stroke?: string
+  readonly color?: string
+  readonly width?: number
+  readonly height?: number
+  readonly size?: number
+  readonly scale?: number
+  readonly resizeMode?: ImageResizeMode
+}
+
+export type IconKind = 'svg' | 'image'
+
+export type SvgColorType = 'fill' | 'stroke' | 'both'
+
+export interface IconMeta {
+  kind: IconKind
+  svgType?: SvgColorType
+  multi?: boolean
+  width?: number
+  height?: number
+}
+
+export const ICON_META: Record<AppIconType, IconMeta> = {
+  'fill_icon': { kind: 'svg', svgType: 'fill', width: 24, height: 24 },
+  'stroke_icon': { kind: 'svg', svgType: 'stroke', width: 16, height: 12 },
+  'photo': { kind: 'image', width: 1, height: 1 },
+}
+
+const IMAGE_SOURCES: Partial<Record<AppIconType, any>> = {
+  'photo': require('../../photo.png'),
+}
+
+const getSvgIcon = (
+  type: AppIconType,
+  tint: string | undefined,
+  stroke: string | undefined,
+  color: string | undefined,
+  width: number | undefined,
+  height: number | undefined,
+  style: StyleProp<ViewStyle> | undefined,
+  root: object | undefined
+): React.ReactElement | null => {
+  const meta: IconMeta = ICON_META[type]
+  if (meta.kind !== 'svg') return null
+
+  const tintColor = color || tint
+  const finalFill = (tintColor && (meta.svgType === 'fill' || meta.svgType === 'both')) ? tintColor : undefined
+  const finalStroke = (tintColor && (meta.svgType === 'stroke' || meta.svgType === 'both')) ? (stroke || tintColor) : stroke
+
+  const props = {
+    ...(finalFill && { fill: finalFill }),
+    ...(finalStroke && { stroke: finalStroke }),
+    ...(width !== undefined && { width }),
+    ...(height !== undefined && { height }),
+    ...(style && { style }),
+    ...root,
+  }
+
+  switch (type) {
+    case 'fill_icon': return <Svg0 {...props} />
+    case 'stroke_icon': return <Svg1 {...props} />
+    default: return null
+  }
+}
+
+const HIDDEN_A11Y = {
+  accessible: false,
+  importantForAccessibility: 'no-hide-descendants' as const,
+  accessibilityElementsHidden: true,
+}
+
+const AppIcon = (
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: AppIconProps,
+  ref: React.Ref<React.ElementRef<typeof View>>
+) => {
+  if (isVisible === false) return null
+
+  const meta: IconMeta = ICON_META[type]
+
+  let finalWidth = meta.width ? meta.width / scale : undefined
+  let finalHeight = meta.height ? meta.height / scale : undefined
+
+  if (size !== undefined) {
+    finalWidth = size
+    finalHeight = size
+  }
+  if (width !== undefined) finalWidth = width
+  if (height !== undefined) finalHeight = height
+
+  const a11y = accessibilityLabel
+    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
+    : HIDDEN_A11Y
+
+  const bare = containerStyle === undefined && !ref
+  const root = bare ? {
+    ...(testID !== undefined && { testID }),
+    ...(nativeID !== undefined && { nativeID }),
+    pointerEvents: 'none' as const,
+    ...a11y,
+  } : undefined
+
+  let content: React.ReactElement | null = null
+
+  if (meta.kind === 'svg') {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
+  } else {
+    const source = IMAGE_SOURCES[type]
+    const imgWidth = finalWidth ?? 24
+    const imgHeight = finalHeight ?? 24
+
+    content = (
+      <Image
+        {...root}
+        source={source}
+        style={[{ width: imgWidth, height: imgHeight, tintColor: color || tint }, style as ImageStyle]}
+        resizeMode={resizeMode ?? 'contain'}
+      />
+    )
+  }
+
+  if (bare) return content
+
+  return (
+    <View ref={ref} testID={testID} nativeID={nativeID} {...a11y} pointerEvents="none" style={containerStyle}>
+      {content}
+    </View>
+  )
+}
+
+export default memo(forwardRef<React.ElementRef<typeof View>, AppIconProps>(AppIcon))
+"
+`;
+
+exports[`multi-colour icons matches the snapshot for a mixed icon set 1`] = `
+"/* eslint-disable */
+import React, { forwardRef, memo } from 'react'
+import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+// @ts-ignore
+import Svg0 from '../../fill_icon.svg'
+// @ts-ignore
+import Svg1 from '../../flag.svg'
+// @ts-ignore
+import SvgMono1 from './__mono__/__mono__flag.svg'
+// @ts-ignore
+import Svg2 from '../../icons/two_tone.svg'
+// @ts-ignore
+import SvgMono2 from './__mono__/__mono__two_tone.svg'
+
+export type AppIconType = 'fill_icon' | 'flag' | 'two_tone'
+
+export interface AppIconProps {
+  readonly type: AppIconType
+  readonly testID?: string
+  readonly nativeID?: string
+  readonly accessibilityLabel?: string
+  readonly style?: StyleProp<ViewStyle>
+  readonly containerStyle?: StyleProp<ViewStyle>
+  readonly isVisible?: boolean
+  readonly tint?: string
+  readonly stroke?: string
+  readonly color?: string
+  readonly width?: number
+  readonly height?: number
+  readonly size?: number
+  readonly scale?: number
+  readonly resizeMode?: ImageResizeMode
+}
+
+export type IconKind = 'svg' | 'image'
+
+export type SvgColorType = 'fill' | 'stroke' | 'both'
+
+export interface IconMeta {
+  kind: IconKind
+  svgType?: SvgColorType
+  multi?: boolean
+  width?: number
+  height?: number
+}
+
+export const ICON_META: Record<AppIconType, IconMeta> = {
+  'fill_icon': { kind: 'svg', svgType: 'fill', width: 24, height: 24 },
+  'flag': { kind: 'svg', svgType: 'fill', multi: true, width: 24, height: 24 },
+  'two_tone': { kind: 'svg', svgType: 'both', multi: true, width: 16, height: 16 },
+}
+
+const IMAGE_SOURCES: Partial<Record<AppIconType, any>> = {
+}
+
+const getSvgIcon = (
+  type: AppIconType,
+  tint: string | undefined,
+  stroke: string | undefined,
+  color: string | undefined,
+  width: number | undefined,
+  height: number | undefined,
+  style: StyleProp<ViewStyle> | undefined,
+  root: object | undefined
+): React.ReactElement | null => {
+  const meta: IconMeta = ICON_META[type]
+  if (meta.kind !== 'svg') return null
+
+  const tintColor = color || tint
+  const finalFill = (tintColor && (meta.svgType === 'fill' || meta.svgType === 'both')) ? tintColor : undefined
+  const finalStroke = (tintColor && (meta.svgType === 'stroke' || meta.svgType === 'both')) ? (stroke || tintColor) : stroke
+
+  const props = {
+    ...(finalFill && { fill: finalFill }),
+    ...(finalStroke && { stroke: finalStroke }),
+    ...(width !== undefined && { width }),
+    ...(height !== undefined && { height }),
+    ...(style && { style }),
+    ...root,
+  }
+
+  switch (type) {
+    case 'fill_icon': return <Svg0 {...props} />
+    case 'flag': return tintColor ? <SvgMono1 {...props} /> : <Svg1 {...props} />
+    case 'two_tone': return tintColor ? <SvgMono2 {...props} /> : <Svg2 {...props} />
+    default: return null
+  }
+}
+
+const HIDDEN_A11Y = {
+  accessible: false,
+  importantForAccessibility: 'no-hide-descendants' as const,
+  accessibilityElementsHidden: true,
+}
+
+const AppIcon = (
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: AppIconProps,
+  ref: React.Ref<React.ElementRef<typeof View>>
+) => {
+  if (isVisible === false) return null
+
+  const meta: IconMeta = ICON_META[type]
+
+  let finalWidth = meta.width ? meta.width / scale : undefined
+  let finalHeight = meta.height ? meta.height / scale : undefined
+
+  if (size !== undefined) {
+    finalWidth = size
+    finalHeight = size
+  }
+  if (width !== undefined) finalWidth = width
+  if (height !== undefined) finalHeight = height
+
+  const a11y = accessibilityLabel
+    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
+    : HIDDEN_A11Y
+
+  const bare = containerStyle === undefined && !ref
+  const root = bare ? {
+    ...(testID !== undefined && { testID }),
+    ...(nativeID !== undefined && { nativeID }),
+    pointerEvents: 'none' as const,
+    ...a11y,
+  } : undefined
+
+  let content: React.ReactElement | null = null
+
+  if (meta.kind === 'svg') {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
+  } else {
+    const source = IMAGE_SOURCES[type]
+    const imgWidth = finalWidth ?? 24
+    const imgHeight = finalHeight ?? 24
+
+    content = (
+      <Image
+        {...root}
+        source={source}
+        style={[{ width: imgWidth, height: imgHeight, tintColor: color || tint }, style as ImageStyle]}
+        resizeMode={resizeMode ?? 'contain'}
+      />
+    )
+  }
+
+  if (bare) return content
+
+  return (
+    <View ref={ref} testID={testID} nativeID={nativeID} {...a11y} pointerEvents="none" style={containerStyle}>
+      {content}
+    </View>
+  )
+}
+
+export default memo(forwardRef<React.ElementRef<typeof View>, AppIconProps>(AppIcon))
+"
+`;

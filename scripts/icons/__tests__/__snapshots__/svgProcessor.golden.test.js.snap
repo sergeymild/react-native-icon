@@ -6,6 +6,7 @@ exports[`processSvgFile golden output both-icon.svg matches snapshot 1`] = `
 ",
   "result": {
     "modified": true,
+    "multiColor": false,
     "type": "both",
   },
 }
@@ -13,10 +14,11 @@ exports[`processSvgFile golden output both-icon.svg matches snapshot 1`] = `
 
 exports[`processSvgFile golden output fill-icon.svg matches snapshot 1`] = `
 {
-  "content": "<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#1A1A1A"><path d="M4 4h16v16H4z"/><circle cx="12" cy="12" r="3" fill="#1A1A1A" fill-opacity="0.5"/></svg>
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#1A1A1A"><path d="M4 4h16v16H4z"/><circle cx="12" cy="12" r="3" fill-opacity="0.5"/></svg>
 ",
   "result": {
     "modified": true,
+    "multiColor": false,
     "type": "fill",
   },
 }
@@ -28,6 +30,7 @@ exports[`processSvgFile golden output stroke-icon.svg matches snapshot 1`] = `
 ",
   "result": {
     "modified": true,
+    "multiColor": false,
     "type": "stroke",
   },
 }

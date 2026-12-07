@@ -1,75 +1,58 @@
-# react-native-icon
+# react-native-typed-icons
 
-Generate a typed `AppIcon` component from your SVG/PNG assets and render any icon
-with a single `<IconView />`. SVGs are turned into
-[`react-native-svg`](https://github.com/software-mansion/react-native-svg)
-components — so they can be **tinted, stroked and recolored at runtime** — while
-raster assets (`png`/`jpg`) are rendered through `Image`. The `icon` prop
-autocompletes with every icon name you have.
+**Typed SVG and PNG icons for React Native. Drop your icon files into the project, run one command, and get a single `<IconView icon="..." />` with autocomplete for every icon name and one `color` prop that recolours SVGs completely.**
+
+[![npm version](https://img.shields.io/npm/v/react-native-typed-icons.svg)](https://www.npmjs.com/package/react-native-typed-icons)
+[![license](https://img.shields.io/npm/l/react-native-typed-icons.svg)](https://github.com/sergeymild/react-native-icon/blob/main/LICENSE)
+
+<p align="center">
+  <img width="260" src="https://raw.githubusercontent.com/sergeymild/react-native-icon/main/docs/media/showcase-ios.png" alt="react-native-typed-icons example app on iOS" />
+  &nbsp;&nbsp;
+  <img width="260" src="https://raw.githubusercontent.com/sergeymild/react-native-icon/main/docs/media/showcase-android.png" alt="react-native-typed-icons example app on Android" />
+</p>
 
 ```tsx
-import { IconView } from 'react-native-icon';
+import { IconView } from 'react-native-typed-icons';
 
-<IconView icon="heart" size={24} tint="#FF3366" />;
+<IconView icon="heart" size={24} color="#FF3366" />;
 ```
 
-> **v2 is a breaking change.** The library no longer ships a native module — icons
-> are now pure JS rendered with `react-native-svg`. The old `IconView` native view
-> and the `IconPath` raster API were removed. See [Migrating from v1](#migrating-from-v1).
+The library scans your project for `.svg`, `.png`, `.jpg` and `.webp` files, generates a typed component from them, and renders SVGs with [`react-native-svg`](https://github.com/software-mansion/react-native-svg). There is no native code and no icon font. The `icon` prop is a union of your file names, so a wrong name is a TypeScript error.
 
----
+## Why react-native-typed-icons
 
-## How it works
-
-1. You keep your icons as `.svg` / `.png` / `.jpg` files anywhere in your project.
-2. A generator script scans those files and writes a single typed component,
-   `AppIcon.tsx`, into the library (`node_modules/react-native-icon/src/types/`).
-   - Each SVG is **normalized**: `fill`/`stroke` colors are hoisted to the root
-     `<svg>` element (so one prop can recolor the whole icon), and elements that
-     `react-native-svg` can't render (e.g. `<filter>`) are stripped.
-   - Each SVG is classified as **`fill`**, **`stroke`**, or **`both`** — this
-     decides which prop recolors it (see [Recoloring icons](#recoloring-icons)).
-3. `<IconView />` renders the generated component by name.
-
----
+- **Typed icon names.** `icon` autocompletes with every icon you have and fails to compile on a typo. The type is generated from your files, so it never goes stale.
+- **Nothing generated in your repo.** The generated component is written into `node_modules/react-native-typed-icons/src/types/AppIcon.tsx`. You import `IconView` from the package anywhere, regenerate whenever you like, and never commit or review a big generated file. No merge conflicts on it, ever.
+- **One `color` prop recolours an SVG completely.** Fill, stroke or both, detected per icon at generation time. Semi-transparent parts keep their opacity. Multi-colour icons render as drawn, and become a one-colour silhouette as soon as you pass `color`. Gradients and masks are left intact.
+- **One component for SVG, PNG, JPG and WebP.** Rasters are tinted with `tintColor` and support `resizeMode`.
+- **Aspect-ratio sizing.** Pass only `width` or only `height` and the other side follows the icon's real proportions.
+- **Accessible by default.** Icons are hidden from screen readers unless you give them an `accessibilityLabel`. `testID`, `nativeID` and `ref` work as you would expect.
+- **Cheap to render.** One native view per icon in the common case. See [Performance](#performance) for real numbers.
+- **No native setup beyond `react-native-svg`.** No font linking, no extra pods, no rebuild when you add an icon.
 
 ## Requirements
 
-| Package                         | Why                                            |
-| ------------------------------- | ---------------------------------------------- |
-| `react-native-svg`              | Renders the generated SVG components (peer dep). |
-| `react-native-svg-transformer`  | Lets Metro import `.svg` files as components.   |
-
-Tested with React Native 0.75.
-
----
+- React Native `>=0.73`, React `>=18`, `react-native-svg` `>=13`.
+- Tested on React Native 0.75 and 0.88 with `react-native-svg` 15.
+- Node `>=18` for the generator.
+- Metro with `react-native-svg-transformer` (for `.svg` imports).
+- iOS and Android. There is no web support.
 
 ## Installation
 
-### 1. Install the packages
-
 ```sh
-# npm
-npm install react-native-icon react-native-svg
+yarn add react-native-typed-icons react-native-svg
+yarn add -D react-native-svg-transformer
+# or
+npm install react-native-typed-icons react-native-svg
 npm install --save-dev react-native-svg-transformer
 
-# yarn
-yarn add react-native-icon react-native-svg
-yarn add -D react-native-svg-transformer
+cd ios && pod install
 ```
 
-### 2. iOS — install pods
+### 1. Configure Metro
 
-```sh
-cd ios && pod install && cd ..
-```
-
-This links `react-native-svg`'s native code (`RNSVG`).
-
-### 3. Configure Metro
-
-`react-native-svg-transformer` makes Metro treat `.svg` files as React
-components instead of static assets. Update (or create) `metro.config.js`:
+`react-native-svg-transformer` makes Metro treat `.svg` files as components instead of assets. In `metro.config.js`:
 
 ```js
 const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
@@ -82,7 +65,6 @@ const config = {
     babelTransformerPath: require.resolve('react-native-svg-transformer'),
   },
   resolver: {
-    // Remove svg from assets, add it to source so it's transformed.
     assetExts: defaultConfig.resolver.assetExts.filter((ext) => ext !== 'svg'),
     sourceExts: [...defaultConfig.resolver.sourceExts, 'svg'],
   },
@@ -91,169 +73,411 @@ const config = {
 module.exports = mergeConfig(defaultConfig, config);
 ```
 
-> After changing `metro.config.js`, restart Metro with a clean cache:
-> `npx react-native start --reset-cache`.
+Restart Metro with a clean cache once: `npx react-native start --reset-cache`.
 
-### 4. Add the generator scripts
+### 2. Generate the icons
 
-The generator needs its own dependencies installed once, then runs on demand.
-Add these to your app's `package.json`:
+Put your icons anywhere in the project and run:
 
-```jsonc
-"scripts": {
-  // installs the generator's dependencies (run once / on CI)
-  "installIconsDeps": "cd node_modules/react-native-icon/scripts/icons && yarn",
-  // scans this project for .svg/.png/.jpg and (re)generates AppIcon.tsx
-  "generateIcons": "node node_modules/react-native-icon/scripts/icons/generate.js .",
-  // keep icons in sync after every install
-  "postinstall": "yarn installIconsDeps && yarn generateIcons"
+```sh
+npx typed-icons generate src
+```
+
+The argument is the folder to scan. Use `.` for the whole project.
+
+### 3. Generate on install
+
+The generated file lives inside `node_modules`, so a reinstall wipes it. Add this to your app's `package.json`, plus a script to rerun the generator after you add or rename icons:
+
+```json
+{
+  "scripts": {
+    "postinstall": "typed-icons generate src",
+    "icons": "typed-icons generate src"
+  }
 }
 ```
 
-The argument `.` is the folder to scan (your project root). To scan a specific
-folder, pass its path, e.g. `node .../generate.js ./assets/icons`.
-
-### 5. Generate the icons
-
-```sh
-yarn installIconsDeps   # first time only
-yarn generateIcons
-```
-
-Re-run `yarn generateIcons` whenever you add, remove, or change an icon file.
-
-> **TypeScript:** `AppIcon.tsx` is generated into the library and is **not**
-> committed to source control. Run `generateIcons` before typechecking / building
-> (the `postinstall` script above handles this automatically).
-
----
+After that, `yarn icons` refreshes the types and the component. If TypeScript does not pick up a new name straight away, restart the TS server in your editor.
 
 ## Usage
 
+### Basic
+
 ```tsx
-import { IconView } from 'react-native-icon';
+import { IconView } from 'react-native-typed-icons';
 
 export function Toolbar() {
   return (
     <>
-      {/* size sets both width and height */}
-      <IconView icon="heart" size={24} />
-
-      {/* recolor — see "Recoloring icons" for which prop to use */}
-      <IconView icon="heart" size={24} tint="#FF3366" />
-
-      {/* raster icons support resizeMode */}
-      <IconView icon="logo" size={48} resizeMode="contain" />
-
-      {/* custom sizing / layout */}
-      <IconView icon="heart" contentStyle={{ width: 18, height: 18 }} />
-      <IconView icon="heart" size={24} containerStyle={{ padding: 8 }} />
+      <IconView icon="home" size={24} />
+      <IconView icon="home" size={24} color="#E0245E" />
     </>
   );
 }
 ```
 
-### Recoloring icons
+Icon names come from file names: `arrowLeft.svg`, `arrow-left.svg` and `arrow_left.svg` all become `arrow_left` (see [Icon names](#icon-names)).
 
-The right color prop depends on the icon's **type** (detected at generation time
-and stored in the generated `ICON_META`):
+### Colours
 
-| Icon type | Use this prop      | Notes                                                                 |
-| --------- | ------------------ | --------------------------------------------------------------------- |
-| `fill`    | `tint` or `color`  | A solid/filled icon. Using `stroke` here adds an outline on top of the existing fill (you'll see two colors). |
-| `stroke`  | `stroke` or `tint` | An outline icon.                                                       |
-| `both`    | `color`            | Recolors fill **and** stroke together. Use `tint`/`stroke` to set them independently. |
-
-Rule of thumb: **use `tint` for filled icons, `stroke` for outline icons, and
-`color` when you just want one uniform color regardless of type.**
+The generator looks at every SVG and records whether it is drawn with `fill`, `stroke` or both. You do not have to know which: `color` always recolours the whole icon.
 
 ```tsx
-<IconView icon="calendar"  size={24} tint="#E0245E" />   // fill icon  → solid red
-<IconView icon="send"      size={24} stroke="#3366FF" /> // stroke icon → blue outline
-<IconView icon="badge"     size={24} color="#111111" />  // both       → uniform color
+<IconView icon="calendar" size={24} color="#E0245E" />
+<IconView icon="send" size={24} color="#3366FF" />
+<IconView icon="badge" size={24} color="#111111" />
 ```
+
+- A fill icon gets the colour as its fill.
+- A stroke icon gets it as its stroke.
+- An icon with both gets it on both. That is what you want for a glyph inside a circle, and the result is a solid shape if the stroke and the fill touch.
+- Semi-transparent parts keep their opacity, so a translucent circle with an arrow stays translucent.
+- `tint` is an alias for `color`. If both are given, `color` wins.
+
+To colour the stroke differently from the fill, set `color` for the fill and `stroke` for the outline:
+
+```tsx
+<IconView icon="badge" size={24} color="#FFE08A" stroke="#7A5C00" />
+```
+
+`stroke` overrides only the stroke colour. On a fill-only icon it adds an outline in that colour on top of the fill.
+
+#### Multi-colour icons
+
+Without `color` a multi-colour icon renders exactly as drawn. With `color` it becomes a one-colour silhouette. For that the generator writes a monochrome variant of the icon into `__mono__/` next to the generated component, and `IconView` switches to it when a colour is passed.
+
+```tsx
+<IconView icon="logo_flat" size={32} />
+<IconView icon="logo_flat" size={32} color="#999999" />
+```
+
+Gradients (`url(#...)` paints) and masks are left as they are. A gradient icon is not flattened to one colour.
+
+#### PNG, JPG and WebP
+
+Raster icons are tinted with `tintColor`, so `color` and `tint` work too. `resizeMode` defaults to `contain`.
+
+```tsx
+<IconView icon="logo_png" size={48} color="#FFFFFF" resizeMode="cover" />
+```
+
+`stroke` has no effect on rasters.
 
 ### Sizing
 
-| You pass            | Result                                                              |
-| ------------------- | ------------------------------------------------------------------ |
-| `size={24}`         | A 24×24 square.                                                     |
-| `width={120}`       | Width 120; **height auto-derives** from the icon's aspect ratio.   |
-| `height={16}`       | Height 16; **width auto-derives** from the icon's aspect ratio.    |
-| `width` + `height`  | Used exactly as given (may distort).                               |
-| nothing             | The icon's intrinsic size (from its `viewBox` / image dimensions). |
+| You pass | Result |
+| --- | --- |
+| `size={24}` | 24 x 24 |
+| `width={120}` | width 120, height follows the aspect ratio |
+| `height={16}` | height 16, width follows the aspect ratio |
+| `width` and `height` | used as given, the icon may be stretched |
+| `style={{ width, height }}` | same as the props; the props win |
+| nothing | the icon's own size from its `viewBox` or pixel dimensions |
+| `scale={2}` | the icon's own size divided by 2 (only when no size is given) |
+
+`0` is a valid size. If an SVG has no usable `viewBox` or `width`/`height`, a single `width` or `height` falls back to a square.
 
 ```tsx
-// wide_pill is 48×16 (3:1):
-<IconView icon="wide_pill" width={120} />  // → rendered 120×40
-<IconView icon="wide_pill" height={16} />  // → rendered 48×16
+// wide_pill is 48 x 16
+<IconView icon="wide_pill" width={120} /> // 120 x 40
+<IconView icon="wide_pill" height={16} /> // 48 x 16
 ```
 
-Aspect ratio comes from the SVG's `viewBox` (or the image's pixel dimensions),
-captured into `AppIcon.tsx` at generation time.
+### Accessibility and test IDs
 
-### Props
+An icon is decorative by default: it is hidden from screen readers and ignores touches. Give it an `accessibilityLabel` and it becomes an image element that TalkBack and VoiceOver read.
 
-| Prop             | Type                                 | Description                                                          |
-| ---------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| `icon`           | generated `AppIconType`              | Icon name. Autocompletes with every generated icon.                 |
-| `size`           | `number`                             | Square size; sets both width and height.                            |
-| `width`          | `number`                             | Explicit width. Without `height`, height keeps the aspect ratio.    |
-| `height`         | `number`                             | Explicit height. Without `width`, width keeps the aspect ratio.     |
-| `tint`           | `string`                             | Tint color (applies to fill or stroke depending on the icon type).  |
-| `stroke`         | `string`                             | Stroke color (for outline icons).                                   |
-| `color`          | `string`                             | Uniform color applied to fill and/or stroke per the icon's type.    |
-| `resizeMode`     | `ImageResizeMode`                    | For raster (png/jpg) icons.                                         |
-| `scale`          | `number`                             | Divides the icon's intrinsic size (e.g. `scale={2}` = half size).   |
-| `style`          | `StyleProp<ViewStyle>`               | Style for the icon element.                                        |
-| `contentStyle`   | `StyleProp<ViewStyle \| ImageStyle>` | `width`/`height` here are used to size the icon.                    |
-| `containerStyle` | `StyleProp<ViewStyle>`               | When set, wraps the icon in a container `View` with this style.    |
-| `testID`         | `string`                             | Forwarded to the icon's host view (as its accessibility label).    |
+```tsx
+<IconView icon="warning" size={20} accessibilityLabel="Warning" />
+<IconView icon="warning" size={20} testID="form.warning" />
+```
 
----
+`testID` is a real `testID`. It no longer ends up in the accessibility label.
 
-## Troubleshooting
+### Ref and styles
 
-- **Icons render blank / `.svg` imported as a number** — Metro isn't transforming
-  SVGs. Recheck step 3 and restart Metro with `--reset-cache`.
-- **`Cannot find module './types/AppIcon'`** — run `yarn generateIcons` (it's
-  generated, not shipped).
-- **A recolor shows two colors** — you're using `stroke` on a `fill` icon (or vice
-  versa). See [Recoloring icons](#recoloring-icons).
-- **Duplicate icon name error during generation** — two asset files share the same
-  base name; rename one. Names are sanitized (camelCase → snake_case, dashes →
-  underscores).
+`ref` is forwarded to a `View` that wraps the icon, so you can measure it.
 
----
+```tsx
+const ref = useRef<View>(null);
 
-## Migrating from v1
+<IconView ref={ref} icon="heart" size={24} />;
+```
 
-v1 moved icons into native code and exposed a native `IconView` plus an
-`IconPath` raster helper. v2 removes all native code and renders with
-`react-native-svg`.
+`style` is applied to the icon itself. Two cases need a wrapping `View`, and `IconView` adds it for you: a `ref`, or a `style` with `padding*`, `border*` or `overflow*` keys. Use `containerStyle` when you want to be explicit; it always wraps the icon in a `View`. `contentStyle` goes to the icon element and is merged after `style`.
 
-| v1                                                | v2                                                        |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| `move_to_native.js` generator                     | `generate.js` generator                                   |
-| native `IconView` (no extra deps)                 | JS `IconView` + `react-native-svg` (+ transformer)        |
-| `import { IconView, IconPath }`                   | `import { IconView }` (no `IconPath`)                      |
-| `<Image source={{ uri: IconPath.cube() }} />`     | `<IconView icon="cube" />` (raster handled internally)    |
-| `style` required width/height                     | `size` / `contentStyle` / `style`                         |
+```tsx
+<IconView icon="heart" size={24} containerStyle={{ padding: 8, backgroundColor: '#eee' }} />
+```
 
-Steps: install `react-native-svg` + `react-native-svg-transformer`, add the Metro
-config (step 3), swap `generateIcons` to `generate.js`, replace `IconPath` usages
-with `<IconView icon="..." />`, and run `pod install`.
+## How it works
 
----
+```text
+  your project                           react-native-typed-icons
+  ------------                           ------------------------
+  src/icons/home.svg          scan
+  src/icons/arrowLeft.svg   --------->   find .svg / .png / .jpg / .webp
+  assets/logo.png                              |
+                                               v
+                                        normalize each SVG in place
+                                        (colours moved to the root <svg>,
+                                         unsupported tags removed)
+                                               |
+                                               v
+                                        node_modules/react-native-typed-icons/
+                                          src/types/AppIcon.tsx
+                                          (AppIconType, ICON_META, component)
+                                               |
+                                               v
+                                        <IconView icon="home" /> reads it
+```
+
+1. **Scan.** The generator walks the folder you give it, recursively. It skips `node_modules` and `.git` at any depth and `ios`, `android`, `build` and `artifacts` at the top level. Use `--ignore` to skip more.
+2. **Normalize.** Each SVG is rewritten so that its colours sit on the root `<svg>` element. That is what lets one prop recolour the whole icon. Colours from `style` attributes are moved to plain attributes, and, when a file has to be rewritten anyway, `<filter>` tags are dropped (a file that needs no other change keeps them). The generator also records whether the icon is fill, stroke or both, and its intrinsic size.
+3. **Generate.** It writes `AppIcon.tsx` with the `AppIconType` union, an `ICON_META` table and the component. It writes the file only when its content changed.
+
+**The generator edits your SVG files in place.** After the first run, `git status` will show them as modified. Commit those changes. A second run changes nothing.
+
+### Icon names
+
+The icon name is the file name without its extension:
+
+- every capital letter becomes `_` plus its lower case form, so a leading capital gives a leading underscore: `arrowLeft.svg` is `arrow_left`, `ArrowLeft.svg` is `_arrow_left`, `HTTPIcon.svg` is `_h_t_t_p_icon`
+- spaces and dashes become `_`: `arrow-left.svg` is `arrow_left`
+- other special characters, including dots, are removed
+- a leading digit gets an `i_` prefix: `2factor.svg` is `i_2factor`
+
+Two files with the same final name stop the generator with an error that names both paths. `arrowLeft.svg` and `arrow-left.svg` clash, for example. `ArrowLeft.svg` and `arrow-left.svg` do not (`_arrow_left` and `arrow_left`).
+
+## CLI
+
+```sh
+npx typed-icons generate <dir> [--output <dir>] [--ignore <path|glob>]...
+```
+
+| Option | Description |
+| --- | --- |
+| `<dir>` | Folder to scan. Required. |
+| `--output`, `-o` | Where to write `AppIcon.tsx`. Default: `src/types` inside the installed package. |
+| `--ignore` | A path or glob relative to `<dir>` to skip. Repeat it for several. Supports `*`, `**` and `?`. |
+
+```sh
+npx typed-icons generate . --ignore "legacy/**" --ignore "**/*.draft.svg"
+```
+
+The old entry point still works:
+
+```sh
+node node_modules/react-native-typed-icons/scripts/icons/generate.js <dir>
+```
+
+The command prints the generated path, the number of SVG and image icons, and how many SVG files it rewrote. The exit code is `1` on any error, including a missing folder and duplicate names. The output is deterministic: the same files give a byte-identical `AppIcon.tsx`, and an empty folder generates a component with no icons (`AppIconType` is `never`).
+
+## API
+
+### `IconView` props
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `icon` | `AppIconType` | Icon name. Required. |
+| `size` | `number` | Square size. Wins over `width` and `height`. |
+| `width` | `number` | Width. Without `height`, height follows the aspect ratio. |
+| `height` | `number` | Height. Without `width`, width follows the aspect ratio. |
+| `color` | `string` | Recolours the whole icon (SVG) or tints it (PNG, JPG, WebP). |
+| `tint` | `string` | Alias for `color`. `color` wins if both are set. |
+| `stroke` | `string` | Overrides the stroke colour only. |
+| `scale` | `number` | Divides the icon's own size. Ignored when a size is given. |
+| `resizeMode` | `ImageResizeMode` | For PNG, JPG and WebP. Default `contain`. |
+| `style` | `StyleProp<ViewStyle>` | Style of the icon. Its `width` and `height` size the icon. |
+| `contentStyle` | `StyleProp<ViewStyle \| ImageStyle>` | Merged after `style`. |
+| `containerStyle` | `StyleProp<ViewStyle>` | Wraps the icon in a `View` with this style. |
+| `testID` | `string` | Real `testID` of the icon's native view. |
+| `accessibilityLabel` | `string` | Makes the icon an accessible image. Without it the icon is hidden from screen readers. |
+| `nativeID` | `string` | Passed to the native view. |
+| `ref` | `Ref<View>` | Forwarded to a wrapping `View`. |
+
+`IconView` is wrapped in `React.memo` and `React.forwardRef`.
+
+### `AppIconType`
+
+The union of all icon names, exported from the package:
+
+```ts
+import type { AppIconType, IconViewProps } from 'react-native-typed-icons';
+
+const tabs: { icon: AppIconType; title: string }[] = [
+  { icon: 'home', title: 'Home' },
+];
+```
+
+### `ICON_META`
+
+`ICON_META` is a table with the kind of every icon and what the generator learned about it:
+
+```ts
+import { ICON_META } from 'react-native-typed-icons';
+
+ICON_META.home; // { kind: 'svg', svgType: 'fill', width: 24, height: 24 }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `'svg'` or `'image'` |
+| `svgType` | `'fill'`, `'stroke'` or `'both'` (SVG only) |
+| `multi` | `true` for multi-colour SVGs |
+| `width`, `height` | intrinsic size |
+
+## Performance
+
+The numbers below are from the example app and the Node benchmark in this repo. They are small because the icons are small, and I do not claim more than they show.
+
+**Node benchmark** (`yarn bench`, Node 22, Jest and React Test Renderer, median of 7 runs after warm-up):
+
+| | before the render optimisations | now |
+| --- | --- | --- |
+| mount 500 `IconView` | 11.1 ms | 7.0 ms |
+| change the colour of 500 icons | 7.9 ms | 5.4 ms |
+| native views per icon | 2 | 1 |
+
+**On a device** (release builds with Hermes, iOS simulator and Android emulator, 500 icons on one screen): mounting takes about 96 to 99 ms on iOS and 115 to 154 ms on the Android emulator. Almost all of it is native layout and the `ScrollView`, not JavaScript, so the JS-side savings above are visible in the benchmark and hard to see on screen.
+
+**Startup:** evaluating a generated file with 168 icons takes about 2 ms.
+
+I tried two other ideas and dropped them. A lookup table instead of the generated `switch` made no measurable difference. Lazy `require` for every icon saved nothing when Metro `inlineRequires` is on, which is the default in new React Native projects, because those requires are already lazy.
+
+## Comparison
+
+As of December 2026. A dash means I did not check it.
+
+| | react-native-typed-icons | svg-transformer + manual imports | vector-icons / icon fonts | `<Image>` with PNGs |
+| --- | --- | --- | --- | --- |
+| Typed icon names with autocomplete | yes, generated from your files | no, you import each file | partly (name types per font) | no |
+| One component for SVG and PNG | yes | no | no | PNG only |
+| Recolour fill and stroke with one prop | yes | no, props per file | yes (one colour) | `tintColor` only |
+| Multi-colour icons | yes, as drawn | yes | no, a font glyph has one colour | yes |
+| Aspect-ratio sizing from one side | yes | manual | no, glyphs are square | manual |
+| Generated code in your repo | none | none | a font file and often a glyph map | none |
+| Merge conflicts on generated code | none | none | possible on the glyph map | none |
+| Native setup | `react-native-svg` only | `react-native-svg` only | font linking and a rebuild | none |
+| Works without a codegen step | no | yes | yes, with a ready font | yes |
+| Bundle and startup cost | one module per icon, evaluated lazily with `inlineRequires` | same | one font file | one asset per icon |
+
+If you only need a few icons, importing the SVG files directly through `react-native-svg-transformer` is simpler, and you do not need this library. If you want the glyphs of a popular set such as Ionicons or Material icons, use a font library. This library is for the case where the design team gives you a folder of icons and you want to use them safely.
+
+### Where it is weaker
+
+- It needs the Metro transformer config.
+- It needs a generate step: in `postinstall`, and again after you add or rename icons.
+- It rewrites your SVG files in place.
+- No web support.
+- Every multi-colour icon adds one generated file for its monochrome variant.
+- A very large icon set is imported eagerly. I measured lazy requires and dropped them: Metro `inlineRequires` already covers it.
+
+## Migrating
+
+### From 2.x (`react-native-icon`)
+
+3.0.0 is published to npm as `react-native-typed-icons`. Before, the package was installed as a git dependency named `react-native-icon`.
+
+1. Replace the dependency: remove `react-native-icon`, add `react-native-typed-icons`.
+2. Update imports: `from 'react-native-icon'` becomes `from 'react-native-typed-icons'`.
+3. Update the generate script: `node node_modules/react-native-icon/scripts/icons/generate.js .` becomes `typed-icons generate .`. The `installIconsDeps` script is no longer needed.
+4. `testID` is now a real `testID`. In 2.x it was written into `accessibilityLabel`. If your tests looked icons up by label, pass `accessibilityLabel` too.
+5. Remove `scaleType`. It has done nothing since 2.0.0. Use `resizeMode`: `centerCrop` becomes `cover`, `fitCenter` becomes `contain`.
+6. Icons are now decorative by default (hidden from screen readers). Add `accessibilityLabel` where an icon carries meaning.
+7. Recolouring now also covers semi-transparent parts and multi-colour icons. Nothing changes unless you pass `color`, `tint` or `stroke`.
+8. Nested `ios`, `android`, `build` and `artifacts` folders are now scanned (2.x skipped them at any depth). If you keep native modules with images inside the scanned folder, add `--ignore "**/android" --ignore "**/ios"` to the generate script.
+9. Run the generator and commit the SVG files it normalized.
+
+### From `react-native-svg-transformer` with manual imports
+
+```tsx
+// before
+import HomeIcon from './icons/home.svg';
+
+<HomeIcon width={24} height={24} fill="#E0245E" />;
+
+// after
+import { IconView } from 'react-native-typed-icons';
+
+<IconView icon="home" size={24} color="#E0245E" />;
+```
+
+Keep the Metro config you already have. Install the package, add the `postinstall` script, and run the generator on the folder that holds your SVGs. You can migrate one screen at a time, because both ways work side by side.
+
+## FAQ
+
+**Do I have to regenerate after `yarn install`?**
+Yes, because the generated file lives in `node_modules` and a reinstall removes it. That is what the `postinstall` script does. Run it manually (`yarn icons`) after you add, rename or remove an icon.
+
+**What about CI?**
+Install dependencies as usual. `postinstall` runs the generator, so type checking and builds see the icons. If your CI installs with `--ignore-scripts`, run `npx typed-icons generate src` as a step before type checking.
+
+**Can I write the generated file somewhere else?**
+Yes, with `--output <dir>`. `IconView` always reads the file inside the package, so with a custom output you import the generated `AppIcon` component from that folder yourself. It takes `type` instead of `icon` and has no aspect-ratio logic of `IconView`. I have not tested pnpm or other layouts where the package folder is a link into a shared store, so check that the generator writes where you expect before relying on it there.
+
+**Monorepos?**
+Run the generator where `react-native-typed-icons` is installed and point it at the folder with the icons. It resolves symlinks and writes into the real package folder, so the app that imports `IconView` has to resolve to that same copy.
+
+**How do I test components that use `IconView` in Jest?**
+The package ships TypeScript sources, so Jest has to transform it. Generate the icons before tests, map `.svg` imports to a stub and let `transformIgnorePatterns` pass the package through:
+
+```js
+// jest.config.js
+module.exports = {
+  preset: 'react-native',
+  moduleNameMapper: {
+    '\\.svg$': '<rootDir>/test/svgStub.js',
+  },
+  transformIgnorePatterns: [
+    'node_modules/(?!(@react-native|react-native|react-native-svg|react-native-typed-icons)/)',
+  ],
+};
+```
+
+```js
+// test/svgStub.js
+const React = require('react');
+const { View } = require('react-native');
+
+module.exports = { __esModule: true, default: (props) => React.createElement(View, props) };
+```
+
+```json
+{ "scripts": { "pretest": "typed-icons generate src" } }
+```
+
+**Why does the generator change my SVG files?**
+To make one prop recolour the whole icon, colours have to sit on the root `<svg>` element. The rewrite is idempotent, so after you commit the result, the next runs touch nothing.
+
+**Icons render blank, or the import is a number.**
+Metro is not transforming SVGs. Recheck the Metro config and restart with `--reset-cache`.
+
+**Every icon name is a TypeScript error (`Type '"home"' is not assignable to type 'never'`).**
+The generator has not run yet, so the package still has its empty stub and `AppIconType` is `never`. Run `npx typed-icons generate <dir>`.
+
+## Example app
+
+The `example` folder has a Showcase screen with every kind of icon and a Bench screen that mounts 500 icons. From the repo root:
+
+```sh
+yarn install
+yarn example install
+yarn example generateIcons
+yarn example pods
+yarn example ios
+yarn example android
+```
 
 ## Contributing
 
-See the [contributing guide](CONTRIBUTING.md) to learn how to contribute to the repository and the development workflow.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
 MIT
-
----
-
-Made with [create-react-native-library](https://github.com/callstack/react-native-builder-bob)

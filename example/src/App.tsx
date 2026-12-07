@@ -1,45 +1,68 @@
-import * as React from 'react';
+import React from 'react'
+import {SafeAreaView, StyleSheet, Text, TouchableOpacity, View} from 'react-native'
+import {Showcase} from './Showcase'
+import {Bench} from './Bench'
 
-import { StyleSheet, View } from 'react-native';
-import { IconView } from 'react-native-icon';
+type Tab = 'showcase' | 'bench'
+
+const TABS: Tab[] = ['showcase', 'bench']
 
 export default function App() {
-  return (
-    <View style={styles.container}>
-      {/* Each icon is wrapped in a testID'd View so Detox can match it via
-          by.id (RN maps a View's testID to the iOS accessibilityIdentifier). */}
-      <View testID="icon-some_icon">
-        <IconView icon={'some_icon'} size={60} />
-      </View>
-      <View testID="icon-letter">
-        {/* stroke icon → recolor via stroke */}
-        <IconView icon={'letter'} size={60} stroke="#3366FF" />
-      </View>
-      <View testID="icon-ic_calendar">
-        {/* fill icon → recolor via tint (single color) */}
-        <IconView icon={'ic_calendar'} size={60} tint="#E0245E" />
-      </View>
-      <View testID="icon-cube">
-        <IconView icon={'cube'} size={60} resizeMode="contain" />
-      </View>
+  const [tab, setTab] = React.useState<Tab>('showcase')
 
-      {/* Aspect-ratio sizing. wide_pill is 48x16 (3:1). */}
-      {/* width only → height auto-derives to keep 3:1 (120 → 40). */}
-      <View testID="icon-pill-width">
-        <IconView icon={'wide_pill'} width={120} tint="#1A1A1A" />
+  return (
+    <SafeAreaView style={styles.root}>
+      <View style={styles.body}>
+        {tab === 'showcase' && <Showcase />}
+        {tab === 'bench' && <Bench />}
       </View>
-      {/* height only → width auto-derives to keep 3:1 (16 → 48). */}
-      <View testID="icon-pill-height">
-        <IconView icon={'wide_pill'} height={16} tint="#888888" />
+      <View style={styles.tabs}>
+        {TABS.map((t) => (
+          <TouchableOpacity
+            key={t}
+            testID={`example.tab.${t}`}
+            style={styles.tab}
+            onPress={() => setTab(t)}
+          >
+            <Text style={[styles.tabText, tab === t && styles.tabActive]}>
+              {t === 'showcase' ? 'Showcase' : 'Bench'}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
-    </View>
-  );
+    </SafeAreaView>
+  )
 }
 
 const styles = StyleSheet.create({
-  container: {
+  root: {
+    flex: 1,
+    backgroundColor: '#FFFFFF'
+  },
+
+  body: {
+    flex: 1
+  },
+
+  tabs: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#CCCCCC'
+  },
+
+  tab: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 14
   },
-});
+
+  tabText: {
+    fontSize: 16,
+    color: '#888888'
+  },
+
+  tabActive: {
+    color: '#1A1A1A',
+    fontWeight: '700'
+  }
+})

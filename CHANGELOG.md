@@ -1,5 +1,62 @@
 # Changelog
 
+## 3.0.0 - 2026-12-07
+
+The library is now published to npm as `react-native-typed-icons` (it was the `react-native-icon` git dependency). See [Migrating from 2.x](README.md#from-2x-react-native-icon).
+
+### Breaking changes
+
+- **Package renamed** from `react-native-icon` to `react-native-typed-icons`. Update the dependency and every import, and change the generate script path (or use the new `typed-icons generate <dir>` command).
+- **`testID` is a real `testID`.** In 2.x it was written into `accessibilityLabel`. If your tests found icons by label, pass `accessibilityLabel` as well.
+- **`scaleType` is removed.** It has done nothing since 2.0.0. Use `resizeMode`: `centerCrop` becomes `cover`, `fitCenter` becomes `contain`.
+- **Icons are decorative by default.** They are hidden from screen readers unless you pass `accessibilityLabel`.
+- **Recolouring is more complete.** `color`, `tint` and `stroke` now also cover semi-transparent parts and multi-colour icons. The look changes only for icons you recolour.
+- **`IconView` is `memo` + `forwardRef`.**
+- **Nested `ios`, `android`, `build` and `artifacts` folders are scanned.** Only the top-level ones are skipped now. A local native module with `android/.../mipmap` PNGs inside the scanned folder can make the generator stop on duplicate names. Skip them with `--ignore "**/android" --ignore "**/ios"`.
+
+### Added
+
+- `typed-icons` command: `npx typed-icons generate <dir> [--output <dir>] [--ignore <path|glob>]...`. The old `node node_modules/<package>/scripts/icons/generate.js <dir>` path still works.
+- `.webp` raster icons, next to PNG and JPG.
+- `--ignore` option, with `*`, `**` and `?` globs.
+- `accessibilityLabel`, `nativeID` and `ref` on `IconView`.
+- Multi-colour SVGs render as drawn and become a one-colour silhouette when `color` is passed. A monochrome variant of such an icon is generated into `__mono__/`.
+- `ICON_META` carries the intrinsic size and the multi-colour flag of every icon.
+- Node benchmark: `yarn bench`.
+- Test suite for the generator, the SVG normalizer and `IconView`.
+
+### Performance
+
+- One native view per icon in the common case (it was two). It needs no `ref`, and `style` may hold only size, margin, position, `alignSelf`, `zIndex` and `backgroundColor`. This holds for raster icons too. Anything else (`opacity`, `transform`, `flex`, `minHeight`, `aspectRatio`, `padding`, borders, `overflow`, `elevation`) keeps the 2.x wrapper, so the icon keeps its size inside a stretched box and mirroring and fading behave as before.
+- `IconView` skips `StyleSheet.flatten` and style arrays when no style is given.
+- Node benchmark, 500 icons: mount 11.1 to 7.0 ms, colour change 7.9 to 5.4 ms.
+
+### Fixed
+
+- Ref types are `React.ElementRef<typeof View>`, so the generated file and `IconView` type-check on React Native 0.73 to 0.88.
+- Upper case extensions (`.PNG`, `.WEBP`) no longer leak into the icon name.
+
+SVG normalization:
+
+- Masks, `<defs>` and gradients (`url(...)` paints) are left intact when recolouring.
+- Colours in `style` attributes are honoured, including on the root element and with single quotes.
+- Colours set on a group are scoped to that group.
+- Different colour spellings (named, hex, functional) are recognised.
+- `stroke-width` is no longer mistaken for `width`, and `data-fill` or `data-stroke` for a colour.
+- A colour behind a `fill="none"` group (the Sketch export layout) can be recoloured, and the icon still looks the same without a colour.
+- `%` sizes and `px` units in `width` and `height` are handled.
+- Self-closing `<defs />` is handled.
+- Running the generator a second time changes nothing.
+
+Generator:
+
+- Names that become the same identifier (`arrowLeft` and `arrow-left`, or `image`, `view`, `react` and `app_icon` clashing with generated code) no longer produce a broken file.
+- Windows paths work.
+- A run that finds no icons overwrites the previous generated file instead of leaving a stale one.
+- The output is deterministic: files are sorted, and the file is rewritten only when its content changed.
+- The generator no longer starts a child process.
+- The `postinstall` that ran `npm install` inside `node_modules` is removed.
+
 ## 2.0.1
 
 Removed the `packageManager: "yarn@4.13.0"` field from `package.json`.
@@ -19,211 +76,61 @@ The pin only ever mattered for developing this library, but it broke installs fo
 every consumer not on yarn 4. The package no longer dictates a yarn version and
 installs under any of them.
 
+## 2.0.0
+
+The library no longer ships native code. Icons are plain JavaScript, rendered with `react-native-svg`.
+
+- Removed the native iOS and Android module, the native `IconView` and the `IconPath` raster helper.
+- Added `react-native-svg` as a peer dependency. SVG files are imported through `react-native-svg-transformer`.
+- `IconView` is a JavaScript component. Sizing: `size`, or `width` or `height` alone keeps the icon's aspect ratio.
+- The generator is a JavaScript script (`generate.js`) that replaces `move_to_native.js`.
+- Added unit tests (Jest and React Native Testing Library) and Detox end-to-end tests for the example app.
+- Setup and usage guide rewritten.
+
 ## 0.3.0
 
-Эта версия переносит в библиотеку набор изменений, которые раньше жили в
-проекте `nova-rn-app` как `patch-package`-патч поверх коммита `629f0ed`
-(`patches/react-native-icon+0.2.5.patch`). Теперь всё вшито в исходники ветки
-`nwe_` (JS-генератор иконок, без нативного кода), и патч в приложении больше
-не нужен.
+Icon names are now snake_case, raster icons accept `resizeMode`, and the colour props behave the same for every icon type. Before 0.3.0 these changes lived in a local patch on top of 0.2.5; now they ship in the library.
 
-Затронуты три файла:
+- **Icon names (breaking).** The generator turns `camelCase` into `snake_case` and prefixes names that start with a digit with `i_`. `arrowLeft.svg` is now `arrow_left` (it was `arrowLeft`) and `2factor.svg` is now `i_2factor` (it was `_2factor`). Use `icon="arrow_left"` instead of `icon="arrowLeft"`.
+- **`resizeMode` for raster icons.** PNG and JPG icons accept `resizeMode` (`cover`, `stretch`, `center` and so on). The default stays `contain`.
+- **Colour logic.** `color` and `tint` are synonyms, `color` wins. The colour goes only to the channel the icon actually uses: a fill icon gets a fill, a stroke icon gets a stroke, an icon with both gets both. A stroke icon no longer gets a stray fill. An explicit `stroke` beats the tint colour.
+- **Rewritten `IconView`.** New props `contentStyle`, `stroke`, `color` and `resizeMode`. `style` and `contentStyle` are flattened, and `width` and `height` are taken from them or from `size`. `containerStyle` wraps the icon in an outer `View`.
+- **Type-only exports.** `AppIconType` is exported with `export type`, which `isolatedModules` requires.
 
-- `scripts/icons/combinedGenerator.js` — генератор, который собирает
-  `src/types/AppIcon.tsx`;
-- `src/IconView.tsx` — публичный компонент-обёртка;
-- `src/index.tsx` — точка экспорта.
+## 0.2.7
 
----
+- Error handling in `IconView`.
+- Version bumps (0.2.6, 0.2.7).
 
-### 1. Имена иконок: `camelCase` → `snake_case` + безопасный префикс
+## 0.2.6
 
-**Файл:** `scripts/icons/combinedGenerator.js`, функция `sanitizeName`.
+- `package.json` update.
 
-**Как было:** имя файла лишь очищалось — пробелы и дефисы заменялись на `_`,
-спецсимволы удалялись, а если имя начиналось с цифры, добавлялся префикс `_`.
-`camelCase` сохранялся как есть.
+## 0.2.5
 
-```js
-function sanitizeName(name) {
-  return name
-    .replace(/[\s-]+/g, '_')
-    .replace(/[^a-zA-Z0-9_]/g, '')
-    .replace(/^(\d)/, '_$1')
-}
-```
+- README update.
+- Raster icon paths are exported.
 
-То есть `arrowLeft.svg` превращался в иконку `arrowLeft`, а `2factor.svg` — в
-`_2factor`.
+## 0.2.4
 
-**Как стало:** имя сначала переводится из `camelCase` в `snake_case`, а имена,
-начинающиеся с цифры, получают префикс `i_` (валидный JS-идентификатор и
-совместимость со старыми именами иконок Headway, которые раньше генерировал
-`move_to_native.js`).
+- Fixes.
 
-```js
-function camelToSnake(name) {
-  return name.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`)
-}
+## 0.2.3
 
-function sanitizeName(name) {
-  const sanitized = camelToSnake(name)
-    .replace(/[\s-]+/g, '_')
-    .replace(/[^a-zA-Z0-9_]/g, '')
+- Cache for the downscaled raster size.
 
-  return /^\d/.test(sanitized) ? `i_${sanitized}` : sanitized
-}
-```
+## 0.2.2
 
-**Результат:**
+- Version bump.
 
-| Файл | Было | Стало |
-| --- | --- | --- |
-| `arrowLeft.svg` | `arrowLeft` | `arrow_left` |
-| `2factor.svg` | `_2factor` | `i_2factor` |
-| `my-icon name.svg` | `my_icon_name` | `my_icon_name` |
+## 0.2.1
 
-> ⚠️ Это ломающее изменение для имён иконок: компоненты теперь нужно вызывать
-> по `snake_case`-именам (`icon="arrow_left"` вместо `icon="arrowLeft"`).
+- Bug fixes.
 
----
+## 0.2.0
 
-### 2. Поддержка `resizeMode` для растровых иконок
+- Internal update of the native icon module (iOS and Android).
 
-**Файл:** `scripts/icons/combinedGenerator.js` (свойство уже было добавлено на
-ветке `nwe_` отдельным коммитом; в 0.3.0 оно остаётся частью релиза).
+## 0.0.1
 
-**Как было:** растровые `<Image>` всегда рендерились с жёстко заданным
-`resizeMode="contain"`.
-
-**Как стало:** в `AppIconProps` добавлен `readonly resizeMode?: ImageResizeMode`,
-и значение прокидывается в `<Image>` с дефолтом `contain`:
-
-```tsx
-<Image
-  source={source}
-  style={[{ width, height, tintColor }, style]}
-  resizeMode={resizeMode ?? 'contain'}
-/>
-```
-
-Поведение по умолчанию не меняется, но теперь можно передать `cover`,
-`stretch`, `center` и т.д.
-
----
-
-### 3. Новая логика цвета SVG (`tint` / `color` / `stroke`)
-
-**Файл:** `scripts/icons/combinedGenerator.js`, функция `getSvgIcon`.
-
-**Как было:** `color` имел приоритет только если иконка подходящего типа,
-иначе цвет всегда откатывался к `tint` — даже для иконок, которые не должны
-заливаться.
-
-```js
-const finalFill   = (color && (svgType === 'fill'   || svgType === 'both')) ? color : tint
-const finalStroke = (color && (svgType === 'stroke' || svgType === 'both')) ? color : stroke
-```
-
-Проблема: для `stroke`-иконки `finalFill` всё равно становился равен `tint`,
-что давало нежелательную заливку.
-
-**Как стало:** `color` и `tint` считаются синонимами (`color` приоритетнее),
-и цвет применяется только к тому каналу, который реально поддерживает иконка
-(по её `svgType`):
-
-```js
-const tintColor   = color || tint
-const finalFill   = (tintColor && (svgType === 'fill'   || svgType === 'both')) ? tintColor : undefined
-const finalStroke = (tintColor && (svgType === 'stroke' || svgType === 'both')) ? (stroke || tintColor) : stroke
-```
-
-**Результат:**
-
-- `fill`-иконка заливается `color`/`tint`, обводка не трогается.
-- `stroke`-иконка больше **не** получает паразитную заливку — `finalFill`
-  остаётся `undefined`; цвет идёт в `stroke`. Явный `stroke` при этом
-  приоритетнее, чем `tintColor`.
-- `both`-иконка красится `tintColor` и по заливке, и по обводке.
-
----
-
-### 4. Переписанный `IconView`
-
-**Файл:** `src/IconView.tsx`.
-
-**Как было:** тонкая обёртка, прокидывавшая пропсы в сгенерированный `AppIcon`
-без какой-либо обработки размеров и стилей.
-
-```tsx
-export const IconView: React.FC<IconProps> = (props) => {
-  return <AppIcon {...props} type={props.icon} />;
-};
-```
-
-Доступные пропсы: `icon`, `style`, `containerStyle`, `scaleType`, `size`,
-`tint`, `scale`.
-
-**Как стало:** добавлены пропсы `contentStyle`, `stroke`, `color`,
-`resizeMode`; размеры теперь вычисляются из стилей/`size` и разносятся по
-контейнеру и содержимому:
-
-- `style` + `contentStyle` «сплющиваются» через `StyleSheet.flatten`, из них
-  (или из `size`) берутся `width`/`height`;
-- `style` вместе с вычисленными `width`/`height` уходит в `containerStyle`
-  компонента `AppIcon` (внешний контейнер иконки);
-- `contentStyle` уходит в `style` (стиль самого SVG/`<Image>`);
-- `tint`, `stroke`, `color`, `scale`, `resizeMode`, числовые `width`/`height`
-  и `size` прокидываются явно;
-- если задан `containerStyle`, иконка дополнительно оборачивается во внешний
-  `<View style={containerStyle}>`.
-
-```tsx
-type IconProps = {
-  icon: AppIconType;
-  style?: StyleProp<ViewStyle>;
-  contentStyle?: StyleProp<ViewStyle | ImageStyle>;
-  containerStyle?: StyleProp<ViewStyle>;
-  scaleType?: 'centerCrop' | 'fitCenter';
-  size?: number;
-  tint?: string;
-  stroke?: string;
-  color?: string;
-  scale?: number;
-  resizeMode?: ImageResizeMode;
-};
-```
-
-**Зачем:** появляется разделение «контейнер / содержимое» — внешние отступы,
-позиционирование и фон задаются через `style`/`containerStyle`, а внешний вид
-самого изображения — через `contentStyle`; плюс прямой доступ к `stroke`,
-`color` и `resizeMode`.
-
----
-
-### 5. Корректные type-only экспорты
-
-**Файл:** `src/index.tsx`.
-
-Тип `AppIconType` теперь экспортируется через `export type`, что требуется при
-`isolatedModules` и предотвращает попадание типа в рантайм-бандл.
-
-```tsx
-// было
-export { IconView, AppIconType } from './IconView';
-
-// стало
-export {IconView} from './IconView'
-export type {AppIconType} from './IconView'
-```
-
-(Аналогичная правка сделана и в `src/IconView.tsx`: `export { AppIconType }`
-→ `export type { AppIconType }`.)
-
----
-
-### Миграция в приложении
-
-В `nova-rn-app` патч `patches/react-native-icon+0.2.5.patch` удалён, а
-зависимость переведена на релиз 0.3.0. Если где-то иконки вызывались по
-`camelCase`-именам — их нужно перевести на `snake_case` (см. пункт 1).
+- First release: native icon view with a scale type.

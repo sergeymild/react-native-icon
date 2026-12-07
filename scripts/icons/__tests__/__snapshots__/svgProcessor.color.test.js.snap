@@ -1,0 +1,271 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`normalization snapshots both-check 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#0000FF" stroke="#0000FF"><circle cx="12" cy="12" r="10" stroke="none"/><path d="M7 12l3 3 7-7" stroke-width="2" fill="none"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots both-different-channels 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#000000" stroke="#FF0000"><path d="M4 4h16v16H4z" stroke-width="2"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots children-only 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#112233"><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots current-color-both 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor"><rect x="3" y="3" width="18" height="18"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots current-color-fill 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M0 0h24v24H0z"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots current-color-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 12h16" stroke-width="2"/></svg>
+",
+  "modified": true,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots fill-only 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="#FF0000"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots filter-root-fill 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#222222"><defs><filter id="f"><feGaussianBlur stdDeviation="1"/></filter></defs><path d="M0 0h24v24H0z" filter="url(#f)"/></svg>
+",
+  "modified": false,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots gradient-fill 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/></linearGradient></defs><path d="M0 0h24v24H0z" fill="url(#g)"/></svg>
+",
+  "modified": false,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots gradient-fill-solid-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" stroke="#333333"><defs><linearGradient id="g"><stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/></linearGradient></defs><rect width="20" height="20" fill="url(#g)" stroke="none"/><path d="M4 12h16" stroke-width="2" fill="none"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots gradient-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><defs><linearGradient id="g"><stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/></linearGradient></defs><path d="M4 12h16" stroke="url(#g)" stroke-width="2"/></svg>
+",
+  "modified": false,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots group-own-fill 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#000"><path d="M0 0h10v10H0z"/><g fill="#f00"><path d="M12 12h10v10H12z" fill="#000"/></g></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots mask-clip 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#445566"><defs><clipPath id="c"><rect width="12" height="24"/></clipPath><mask id="m"><rect width="24" height="24" fill="#FFFFFF"/></mask></defs><path d="M0 0h24v24H0z" clip-path="url(#c)" mask="url(#m)"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots multi-colour 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#FF0000"><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z" fill="#00FF00"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots multi-fill-and-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#FF0000" stroke="#333333"><path d="M0 0h10v10H0z" stroke-width="2"/><path d="M12 12h10v10H12z" fill="#00AAFF" stroke="none"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots multi-flag 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><rect width="24" height="8"/><rect y="8" width="24" height="8" fill="#0000FF"/><rect y="16" width="24" height="8" fill="#FF0000"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots multi-gradient 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#00AA00"><defs><linearGradient id="g"><stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/></linearGradient></defs><path d="M0 0h10v10H0z" fill="url(#g)"/><path d="M12 12h10v10H12z"/><path d="M0 12h10v10H0z" fill="#AA00AA"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots multi-semi-transparent 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFCC00" stroke="#222222"><circle cx="12" cy="12" r="10" fill-opacity="0.3" stroke="none"/><path d="M6 12l4 4 8-8" fill="none" stroke-width="2"/><rect width="4" height="4" fill="#FF0000" opacity="0.5" stroke="none"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots multi-two-fills 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#FF0000"><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z" fill="#00AAFF"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots nested-group-fill 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#123456"><g><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z"/></g></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots nested-group-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#123456"><g stroke-width="2"><path d="M0 0h10"/><path d="M12 12h10"/></g></svg>
+",
+  "modified": true,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots opacity-width 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#112233" stroke="#112233"><path d="M4 12h16" stroke-width="3" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="4" fill-opacity="0.4" stroke="none"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots root-fill-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#111111" stroke="#222222"><path d="M0 0h10v10H0z"/></svg>
+",
+  "modified": false,
+  "type": "both",
+}
+`;
+
+exports[`normalization snapshots root-none-stroked-children 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#778899"><path d="M3 3h18v18H3z"/><path d="M6 6h12"/></svg>
+",
+  "modified": true,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots root-style-stroke 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000"><path d="M3 12h18" stroke-width="2"/></svg>
+",
+  "modified": true,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots self-closing-gradient 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#f00"><linearGradient id="a" xlink:href="#b"/><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z" fill="#00f"/><linearGradient id="c"><stop offset="0" stop-color="#fff"/></linearGradient></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots single-same-colour-spellings 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#ABC"><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z"/><path d="M0 12h10v10H0z" fill="currentColor"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots single-with-protected-colours 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#112233"><defs><clipPath id="c"><rect width="24" height="24" fill="#00FF00"/></clipPath></defs><mask id="m"><rect width="24" height="24" fill="#FFFFFF"/><circle r="4" fill="#000000"/></mask><path d="M0 0h24v24H0z" clip-path="url(#c)" mask="url(#m)"/></svg>
+",
+  "modified": true,
+  "type": "fill",
+}
+`;
+
+exports[`normalization snapshots stroke-only 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="#00AA00"><path d="M5 12h14M12 5l7 7-7 7" stroke-width="2" stroke-linecap="round"/></svg>
+",
+  "modified": true,
+  "type": "stroke",
+}
+`;
+
+exports[`normalization snapshots style-attr 1`] = `
+{
+  "content": "<svg width="24" height="24" viewBox="0 0 24 24" fill="#123456" stroke="#654321"><path d="M0 0h10v10H0z"/></svg>
+",
+  "modified": true,
+  "type": "both",
+}
+`;

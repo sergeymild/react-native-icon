@@ -1,13 +1,38 @@
-module.exports = {
+const base = {
   preset: 'react-native',
-  // svgProcessor + generator tests are plain Node; IconView tests use the RN preset.
+  globalSetup: '<rootDir>/src/__tests__/support/generateIcons.js',
   setupFilesAfterEnv: ['@testing-library/react-native/extend-expect'],
-  moduleNameMapper: {
-    // Mock the generated AppIcon for IconView unit tests.
-    '^./types/AppIcon$': '<rootDir>/src/__tests__/__mocks__/AppIcon.tsx',
-  },
   testMatch: ['**/__tests__/**/*.test.{js,ts,tsx}'],
-  transformIgnorePatterns: [
-    'node_modules/(?!(@react-native|react-native|@testing-library)/)',
+  rootDir: __dirname,
+}
+
+module.exports = {
+  projects: [
+    {
+      ...base,
+      displayName: 'unit',
+      moduleNameMapper: {
+        '/(__mono__|mono)/[^/]*\\.svg$':
+          '<rootDir>/scripts/icons/__tests__/__mocks__/svgMonoStub.tsx',
+        '\\.svg$': '<rootDir>/src/__tests__/__mocks__/svgStub.tsx',
+        '^./types/AppIcon$': '<rootDir>/.build/icon-view/AppIcon.tsx',
+      },
+      testPathIgnorePatterns: ['/node_modules/', '/realSvg/'],
+      transformIgnorePatterns: [
+        'node_modules/(?!(@react-native|react-native|@testing-library)/)',
+      ],
+    },
+    {
+      ...base,
+      displayName: 'real-svg',
+      moduleNameMapper: {
+        '\\.svg$': '<rootDir>/src/__tests__/realSvg/RealSvg.tsx',
+        '^./types/AppIcon$': '<rootDir>/.build/icon-view/AppIcon.tsx',
+      },
+      testMatch: ['**/__tests__/realSvg/**/*.test.{ts,tsx}'],
+      transformIgnorePatterns: [
+        'node_modules/(?!(@react-native|react-native|react-native-svg|@testing-library)/)',
+      ],
+    },
   ],
 }

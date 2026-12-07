@@ -1,0 +1,204 @@
+const COMPONENT_NAME = 'AppIcon'
+
+function quote(value) {
+  const escaped = value
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+  return `'${escaped}'`
+}
+
+function renderImport(ident, importPath) {
+  return `// @ts-ignore\nimport ${ident} from ${quote(importPath)}\n`
+}
+
+function renderImports(svgs) {
+  return svgs
+    .map(
+      (icon) =>
+        renderImport(icon.ident, icon.importPath) +
+        (icon.multi ? renderImport(icon.monoIdent, icon.monoImportPath) : '')
+    )
+    .join('')
+}
+
+function renderMeta(icon) {
+  if (icon.kind === 'image') {
+    return `  ${quote(icon.name)}: { kind: 'image', width: ${
+      icon.width
+    }, height: ${icon.height} },\n`
+  }
+  const multi = icon.multi ? ', multi: true' : ''
+  const dims =
+    icon.width === undefined
+      ? ''
+      : `, width: ${icon.width}, height: ${icon.height}`
+  return `  ${quote(icon.name)}: { kind: 'svg', svgType: '${
+    icon.svgType
+  }'${multi}${dims} },\n`
+}
+
+function renderAppIcon(model) {
+  const svgs = model.icons.filter((icon) => icon.kind === 'svg')
+  const images = model.icons.filter((icon) => icon.kind === 'image')
+  const names = model.icons.map((icon) => icon.name).sort()
+  const types = names.length === 0 ? 'never' : names.map(quote).join(' | ')
+  const meta = [...svgs, ...images].map(renderMeta).join('')
+  const sources = images
+    .map(
+      (icon) => `  ${quote(icon.name)}: require(${quote(icon.importPath)}),\n`
+    )
+    .join('')
+  const cases = svgs
+    .map((icon) =>
+      icon.multi
+        ? `    case ${quote(icon.name)}: return tintColor ? <${
+            icon.monoIdent
+          } {...props} /> : <${icon.ident} {...props} />\n`
+        : `    case ${quote(icon.name)}: return <${icon.ident} {...props} />\n`
+    )
+    .join('')
+
+  return `/* eslint-disable */
+import React, { forwardRef, memo } from 'react'
+import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+${renderImports(svgs)}
+export type ${COMPONENT_NAME}Type = ${types}
+
+export interface ${COMPONENT_NAME}Props {
+  readonly type: ${COMPONENT_NAME}Type
+  readonly testID?: string
+  readonly nativeID?: string
+  readonly accessibilityLabel?: string
+  readonly style?: StyleProp<ViewStyle>
+  readonly containerStyle?: StyleProp<ViewStyle>
+  readonly isVisible?: boolean
+  readonly tint?: string
+  readonly stroke?: string
+  readonly color?: string
+  readonly width?: number
+  readonly height?: number
+  readonly size?: number
+  readonly scale?: number
+  readonly resizeMode?: ImageResizeMode
+}
+
+export type IconKind = 'svg' | 'image'
+
+export type SvgColorType = 'fill' | 'stroke' | 'both'
+
+export interface IconMeta {
+  kind: IconKind
+  svgType?: SvgColorType
+  multi?: boolean
+  width?: number
+  height?: number
+}
+
+export const ICON_META: Record<${COMPONENT_NAME}Type, IconMeta> = {
+${meta}}
+
+const IMAGE_SOURCES: Partial<Record<${COMPONENT_NAME}Type, any>> = {
+${sources}}
+
+const getSvgIcon = (
+  type: ${COMPONENT_NAME}Type,
+  tint: string | undefined,
+  stroke: string | undefined,
+  color: string | undefined,
+  width: number | undefined,
+  height: number | undefined,
+  style: StyleProp<ViewStyle> | undefined,
+  root: object | undefined
+): React.ReactElement | null => {
+  const meta: IconMeta = ICON_META[type]
+  if (meta.kind !== 'svg') return null
+
+  const tintColor = color || tint
+  const finalFill = (tintColor && (meta.svgType === 'fill' || meta.svgType === 'both')) ? tintColor : undefined
+  const finalStroke = (tintColor && (meta.svgType === 'stroke' || meta.svgType === 'both')) ? (stroke || tintColor) : stroke
+
+  const props = {
+    ...(finalFill && { fill: finalFill }),
+    ...(finalStroke && { stroke: finalStroke }),
+    ...(width !== undefined && { width }),
+    ...(height !== undefined && { height }),
+    ...(style && { style }),
+    ...root,
+  }
+
+${svgs.length === 0 ? '  void props\n' : ''}  switch (type) {
+${cases}    default: return null
+  }
+}
+
+const HIDDEN_A11Y = {
+  accessible: false,
+  importantForAccessibility: 'no-hide-descendants' as const,
+  accessibilityElementsHidden: true,
+}
+
+const ${COMPONENT_NAME} = (
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: ${COMPONENT_NAME}Props,
+  ref: React.Ref<React.ElementRef<typeof View>>
+) => {
+  if (isVisible === false) return null
+
+  const meta: IconMeta = ICON_META[type]
+
+  let finalWidth = meta.width ? meta.width / scale : undefined
+  let finalHeight = meta.height ? meta.height / scale : undefined
+
+  if (size !== undefined) {
+    finalWidth = size
+    finalHeight = size
+  }
+  if (width !== undefined) finalWidth = width
+  if (height !== undefined) finalHeight = height
+
+  const a11y = accessibilityLabel
+    ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
+    : HIDDEN_A11Y
+
+  const bare = containerStyle === undefined && !ref
+  const root = bare ? {
+    ...(testID !== undefined && { testID }),
+    ...(nativeID !== undefined && { nativeID }),
+    pointerEvents: 'none' as const,
+    ...a11y,
+  } : undefined
+
+  let content: React.ReactElement | null = null
+
+  if (meta.kind === 'svg') {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
+  } else {
+    const source = IMAGE_SOURCES[type]
+    const imgWidth = finalWidth ?? 24
+    const imgHeight = finalHeight ?? 24
+
+    content = (
+      <Image
+        {...root}
+        source={source}
+        style={[{ width: imgWidth, height: imgHeight, tintColor: color || tint }, style as ImageStyle]}
+        resizeMode={resizeMode ?? 'contain'}
+      />
+    )
+  }
+
+  if (bare) return content
+
+  return (
+    <View ref={ref} testID={testID} nativeID={nativeID} {...a11y} pointerEvents="none" style={containerStyle}>
+      {content}
+    </View>
+  )
+}
+
+export default memo(forwardRef<React.ElementRef<typeof View>, ${COMPONENT_NAME}Props>(${COMPONENT_NAME}))
+`
+}
+
+module.exports = { renderAppIcon, quote, COMPONENT_NAME }

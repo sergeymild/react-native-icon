@@ -34,24 +34,36 @@ describe('processSvgContent', () => {
     expect(type).toBe('stroke')
   })
 
-  it('does NOT strip fill from children that have fill-opacity', () => {
+  it('strips the root colour from children that have fill-opacity and keeps the opacity', () => {
     const { content } = processSvgContent(
       svg('<circle fill="#123456" fill-opacity="0.5"/>')
     )
-    // The child <circle> specifically must retain its fill alongside fill-opacity.
-    // Assert on the child element, not just that the color appears somewhere
-    // (it is also hoisted to root), so this fails if the child fill is stripped.
-    expect(content).toContain('<circle fill="#123456" fill-opacity="0.5"/>')
+    expect(content).toContain('<circle fill-opacity="0.5"/>')
   })
 
-  it('does NOT strip stroke from children that have stroke-opacity', () => {
+  it('strips the root colour from children that have stroke-opacity and keeps the opacity', () => {
     const { content } = processSvgContent(
       svg('<path stroke="#123456" stroke-opacity="0.5"/>')
     )
-    // The child <path> specifically must retain its stroke alongside stroke-opacity.
-    // Assert on the child element, not just that the color appears somewhere
-    // (it is also hoisted to root), so this fails if the child stroke is stripped.
-    expect(content).toContain('<path stroke="#123456" stroke-opacity="0.5"/>')
+    expect(content).toContain('<path stroke-opacity="0.5"/>')
+  })
+
+  it('strips the root colour from children that have opacity and keeps the opacity', () => {
+    const { content } = processSvgContent(
+      svg('<circle fill="#123456" opacity="0.5"/>')
+    )
+    expect(content).toContain('<circle opacity="0.5"/>')
+  })
+
+  it('strips fill and stroke of the root colours from a both-icon element with opacity', () => {
+    const { content } = processSvgContent(
+      svg(
+        '<circle fill="#111111" fill-opacity="0.15"/><path stroke="#111111" stroke-opacity="0.5" d="M0 0"/>',
+        ''
+      )
+    )
+    expect(content).toContain('<circle fill-opacity="0.15" stroke="none"/>')
+    expect(content).toContain('<path stroke-opacity="0.5" d="M0 0" fill="none"/>')
   })
 
   it('removes <filter> blocks and filter attributes', () => {

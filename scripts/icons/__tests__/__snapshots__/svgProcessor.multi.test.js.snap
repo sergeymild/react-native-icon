@@ -1,0 +1,26 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`monochrome variant a three colour flag collapses into one fill 1`] = `
+"<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF"><rect width="24" height="8"/><rect y="8" width="24" height="8"/><rect y="16" width="24" height="8"/></svg>
+"
+`;
+
+exports[`monochrome variant fill and stroke colours collapse into one root fill and one root stroke 1`] = `
+"<svg width="24" height="24" viewBox="0 0 24 24" fill="#FF0000" stroke="#333333"><path d="M0 0h10v10H0z" stroke-width="2"/><path d="M12 12h10v10H12z" stroke="none"/></svg>
+"
+`;
+
+exports[`monochrome variant leaves gradient references and gradient definitions untouched 1`] = `
+"<svg width="24" height="24" viewBox="0 0 24 24" fill="#00AA00"><defs><linearGradient id="g"><stop offset="0" stop-color="#FF0000"/><stop offset="1" stop-color="#0000FF"/></linearGradient></defs><path d="M0 0h10v10H0z" fill="url(#g)"/><path d="M12 12h10v10H12z"/><path d="M0 12h10v10H0z"/></svg>
+"
+`;
+
+exports[`monochrome variant semi-transparent parts keep their opacity and lose their colour 1`] = `
+"<svg width="24" height="24" viewBox="0 0 24 24" fill="#FFCC00" stroke="#222222"><circle cx="12" cy="12" r="10" fill-opacity="0.3" stroke="none"/><path d="M6 12l4 4 8-8" fill="none" stroke-width="2"/><rect width="4" height="4" opacity="0.5" stroke="none"/></svg>
+"
+`;
+
+exports[`monochrome variant two fills collapse into one root fill and bare children 1`] = `
+"<svg width="24" height="24" viewBox="0 0 24 24" fill="#FF0000"><path d="M0 0h10v10H0z"/><path d="M12 12h10v10H12z"/></svg>
+"
+`;
