@@ -65,7 +65,7 @@ function renderAppIcon(model) {
 
   return `/* eslint-disable */
 import React, { forwardRef, memo } from 'react'
-import { Image, ImageResizeMode, ImageSourcePropType, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+import { Image, ImageResizeMode, ImageSourcePropType, ImageStyle, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 ${renderImports(svgs)}
 export type ${COMPONENT_NAME}Type = ${types}
 
@@ -141,8 +141,8 @@ const getSvgIcon = (
   tint: string | undefined,
   stroke: string | undefined,
   color: string | undefined,
-  width: number | undefined,
-  height: number | undefined,
+  width: number | string | undefined,
+  height: number | string | undefined,
   style: StyleProp<ViewStyle> | undefined,
   root: object | undefined
 ): React.ReactElement | null => {
@@ -167,6 +167,15 @@ ${cases}    default: return null
   }
 }
 
+const isPercentAxis = (style: ViewStyle, size: 'width' | 'height') =>
+  style[size] !== undefined && typeof style[size] !== 'number'
+
+const isPinned = (
+  style: ViewStyle,
+  start: 'left' | 'top',
+  end: 'right' | 'bottom'
+) => style.position === 'absolute' && style[start] != null && style[end] != null
+
 const HIDDEN_A11Y = {
   accessible: false,
   importantForAccessibility: 'no-hide-descendants' as const,
@@ -182,8 +191,8 @@ const ${COMPONENT_NAME} = (
   const meta: IconMeta = ICON_META[type]
 
   const density = scale ?? meta.scale ?? 1
-  let finalWidth = meta.width ? meta.width / density : undefined
-  let finalHeight = meta.height ? meta.height / density : undefined
+  let finalWidth: number | string | undefined = meta.width ? meta.width / density : undefined
+  let finalHeight: number | string | undefined = meta.height ? meta.height / density : undefined
 
   if (size !== undefined) {
     finalWidth = size
@@ -191,6 +200,12 @@ const ${COMPONENT_NAME} = (
   }
   if (width !== undefined) finalWidth = width
   if (height !== undefined) finalHeight = height
+
+  const flatStyle: ViewStyle = (style && StyleSheet.flatten(style)) || {}
+  const freeWidth = isPercentAxis(flatStyle, 'width') || (size === undefined && width === undefined && isPinned(flatStyle, 'left', 'right'))
+  const freeHeight = isPercentAxis(flatStyle, 'height') || (size === undefined && height === undefined && isPinned(flatStyle, 'top', 'bottom'))
+  if (freeWidth) finalWidth = '100%'
+  if (freeHeight) finalHeight = '100%'
 
   const a11y = accessibilityLabel
     ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel }
@@ -208,8 +223,8 @@ const ${COMPONENT_NAME} = (
 
   if (isImageIcon(type)) {
     const source = IMAGE_SOURCES[type]
-    const imgWidth = finalWidth ?? 24
-    const imgHeight = finalHeight ?? 24
+    const imgWidth = freeWidth ? undefined : (finalWidth as number | undefined) ?? 24
+    const imgHeight = freeHeight ? undefined : (finalHeight as number | undefined) ?? 24
 
     content = (
       <Image

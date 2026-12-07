@@ -128,11 +128,231 @@ describe('IconView sizing', () => {
     expect(getByTestId('svg-stub').props).toMatchObject({ width: 30, height: 10 })
   })
 
-  it('ignores non-numeric style dimensions for sizing', () => {
+  it('does not force the intrinsic size over a string style size on an svg', () => {
     const { getByTestId } = render(
       <IconView icon={wide} style={{ width: '50%', height: '50%' }} />
     )
+    const props = getByTestId('svg-stub').props
+    expect(props.width).toBe('100%')
+    expect(props.height).toBe('100%')
+    expect(StyleSheet.flatten(props.style)).toEqual({ width: '50%', height: '50%' })
+  })
+
+  it('keeps a string style size on a raster icon', () => {
+    const { UNSAFE_getByType } = render(
+      <IconView
+        icon={photo}
+        resizeMode="stretch"
+        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}
+      />
+    )
+    const image = UNSAFE_getByType(Image)
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({
+      width: '100%',
+      height: '100%'
+    })
+    expect(image.props.resizeMode).toBe('stretch')
+  })
+
+  it('stretches a raster icon with absoluteFill', () => {
+    const { UNSAFE_getByType } = render(
+      <IconView icon={photo} resizeMode="stretch" style={StyleSheet.absoluteFill} />
+    )
+    const flat = StyleSheet.flatten(UNSAFE_getByType(Image).props.style)
+    expect(flat.width).toBeUndefined()
+    expect(flat.height).toBeUndefined()
+    expect(flat).toMatchObject({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 })
+  })
+
+  it('stretches an svg icon with absoluteFill', () => {
+    const { getByTestId } = render(<IconView icon={wide} style={StyleSheet.absoluteFill} />)
+    const props = getByTestId('svg-stub').props
+    expect(props.width).toBe('100%')
+    expect(props.height).toBe('100%')
+  })
+
+  it('keeps the aspect ratio for a numeric style height when pinned left and right', () => {
+    const { getByTestId } = render(
+      <IconView
+        icon={wide}
+        style={{ position: 'absolute', left: 0, right: 0, height: 10 }}
+      />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 20, height: 10 })
+  })
+
+  it('keeps the aspect ratio for the height prop when pinned left and right', () => {
+    const { getByTestId } = render(
+      <IconView
+        icon={wide}
+        height={20}
+        style={{ position: 'absolute', left: 0, right: 0 }}
+      />
+    )
     expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('keeps the aspect ratio for the width prop when pinned top and bottom', () => {
+    const { getByTestId } = render(
+      <IconView
+        icon={wide}
+        width={10}
+        style={{ position: 'absolute', top: 0, bottom: 0 }}
+      />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 10, height: 5 })
+  })
+
+  it('treats an undefined style width as no width', () => {
+    const { getByTestId } = render(
+      <IconView
+        icon={wide}
+        style={{ position: 'absolute', left: 0, right: 0, width: undefined }}
+      />
+    )
+    expect(getByTestId('svg-stub').props.width).toBe('100%')
+  })
+
+  it('stretches the axis with a percent size next to a numeric one', () => {
+    const { getByTestId } = render(<IconView icon={wide} style={{ width: '100%', height: 10 }} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: '100%', height: 10 })
+  })
+
+  it('sizes absolute icons pinned on one side by their intrinsic size', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} style={{ position: 'absolute', left: 0, top: 0 }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it.each([
+    ['right only', { position: 'absolute', right: 0 }],
+    ['bottom only', { position: 'absolute', bottom: 0 }],
+    ['top only', { position: 'absolute', top: 0 }],
+    ['left and bottom', { position: 'absolute', left: 0, bottom: 0 }],
+    ['right and top', { position: 'absolute', right: 0, top: 0 }],
+  ])('keeps the intrinsic size for an absolute icon pinned %s', (_name, style) => {
+    const { getByTestId } = render(<IconView icon={wide} style={style as any} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('does not stretch relative icons with top and bottom set', () => {
+    const { getByTestId } = render(<IconView icon={wide} style={{ top: 0, bottom: 0 }} />)
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('lets the height prop win over a stretching style', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} height={30} style={StyleSheet.absoluteFill} />
+    )
+    expect(getByTestId('svg-stub').props.height).toBe(30)
+  })
+
+  it.each([
+    ['width', { opacity: 0.5, width: '100%' }, { width: '100%' }, 'height'],
+    ['height', { opacity: 0.5, height: '100%' }, { height: '100%' }, 'width'],
+  ])('fills the wrapper on the %s axis only', (_name, style, expected, other) => {
+    const { toJSON } = render(<IconView icon={photo} testID="i" style={style as any} />)
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner).toMatchObject(expected)
+    expect(inner[other]).not.toBe('100%')
+  })
+
+  it.each([
+    ['relative left and right', { opacity: 0.5, left: 0, right: 0 }],
+    ['relative top and bottom', { opacity: 0.5, top: 0, bottom: 0 }],
+    ['absolute left only', { opacity: 0.5, position: 'absolute', left: 0 }],
+    ['absolute right only', { opacity: 0.5, position: 'absolute', right: 0 }],
+    ['absolute top only', { opacity: 0.5, position: 'absolute', top: 0 }],
+    ['absolute bottom only', { opacity: 0.5, position: 'absolute', bottom: 0 }],
+  ])('sizes a wrapped raster icon by its intrinsic size for %s', (_name, style) => {
+    const { toJSON } = render(<IconView icon={photo} testID="i" style={style as any} />)
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner.width).not.toBe('100%')
+    expect(inner.height).not.toBe('100%')
+  })
+
+  it.each([
+    ['width', { opacity: 0.5, position: 'absolute', left: 0, right: 0 }, 'height'],
+    ['height', { opacity: 0.5, position: 'absolute', top: 0, bottom: 0 }, 'width'],
+  ])('fills a wrapped raster icon on the %s axis when pinned on both sides', (axis, style, other) => {
+    const { toJSON } = render(<IconView icon={photo} testID="i" style={style as any} />)
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner[axis]).toBe('100%')
+    expect(inner[other]).not.toBe('100%')
+  })
+
+  it('lets size win over percent and pinned styles', () => {
+    const percent = render(<IconView icon={wide} size={12} style={{ width: '50%', height: '50%' }} />)
+    expect(percent.getByTestId('svg-stub').props).toMatchObject({ width: 12, height: 12 })
+    const pinned = render(<IconView icon={wide} size={12} style={StyleSheet.absoluteFill} />)
+    expect(pinned.getByTestId('svg-stub').props).toMatchObject({ width: 12, height: 12 })
+  })
+
+  it('lets width and height props win over percent styles', () => {
+    const w = render(<IconView icon={wide} width={80} style={{ width: '50%' }} />)
+    expect(w.getByTestId('svg-stub').props).toMatchObject({ width: 80, height: 40 })
+    const h = render(<IconView icon={wide} height={30} style={{ height: '50%' }} />)
+    expect(h.getByTestId('svg-stub').props).toMatchObject({ width: 60, height: 30 })
+  })
+
+  it('keeps the width prop on a wrapped icon with a percent style', () => {
+    const { toJSON } = render(
+      <IconView icon={photo} testID="i" width={30} style={{ opacity: 0.5, width: '50%' }} />
+    )
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner.width).toBe(30)
+  })
+
+  it('keeps the size on a wrapped pinned icon', () => {
+    const { toJSON } = render(
+      <IconView
+        icon={photo}
+        testID="i"
+        size={30}
+        style={{ opacity: 0.5, position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      />
+    )
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner).toMatchObject({ width: 30, height: 30 })
+  })
+
+  it('keeps the numeric style size on a wrapped pinned icon', () => {
+    const { toJSON } = render(
+      <IconView
+        icon={photo}
+        testID="i"
+        style={{ opacity: 0.5, position: 'absolute', left: 0, right: 0, height: 24 }}
+      />
+    )
+    const inner = StyleSheet.flatten((toJSON() as any).children[0].props.style)
+    expect(inner.width).not.toBe('100%')
+  })
+
+  it('does not stretch pinned sides without position absolute', () => {
+    const { getByTestId } = render(
+      <IconView icon={wide} style={{ left: 0, right: 0 }} />
+    )
+    expect(getByTestId('svg-stub').props).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('lets size and width props win over a stretching style', () => {
+    const sized = render(<IconView icon={wide} size={12} style={StyleSheet.absoluteFill} />)
+    expect(sized.getByTestId('svg-stub').props).toMatchObject({ width: 12, height: 12 })
+    const wide80 = render(<IconView icon={wide} width={80} style={StyleSheet.absoluteFill} />)
+    expect(wide80.getByTestId('svg-stub').props.width).toBe(80)
+  })
+
+  it('lets a wrapped icon fill its wrapper when the style stretches it', () => {
+    const { toJSON } = render(
+      <IconView icon={photo} testID="i" style={{ opacity: 0.5, width: '100%', height: '100%' }} />
+    )
+    const root = toJSON() as any
+    expect(StyleSheet.flatten(root.props.style)).toMatchObject({ width: '100%', height: '100%' })
+    expect(StyleSheet.flatten(root.children[0].props.style)).toMatchObject({
+      width: '100%',
+      height: '100%'
+    })
   })
 
   it('lets the width prop win over the style width', () => {

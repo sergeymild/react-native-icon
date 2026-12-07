@@ -97,4 +97,51 @@ describe('IconView with the real react-native-svg', () => {
     expect(flat(tree).transform).toEqual([{ scaleX: -1 }])
     expect(tree.props.transform).toEqual([{ scaleX: -1 }])
   })
+
+  it('fills the container for a percent style on an svg with fixed dimensions', () => {
+    const tree = render(
+      <IconView icon={wide} testID="i" style={{ width: '100%', height: '100%' }} />
+    ).toJSON() as any
+    const svg = find(tree, 'RNSVGSvgView')
+    expect(flat(svg)).toMatchObject({ width: '100%', height: '100%' })
+  })
+
+  it('fills the container for absoluteFill on an svg with fixed dimensions', () => {
+    const tree = render(
+      <IconView icon={wide} testID="i" style={StyleSheet.absoluteFill} />
+    ).toJSON() as any
+    const svg = find(tree, 'RNSVGSvgView')
+    expect(flat(svg)).toMatchObject({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      width: '100%',
+      height: '100%'
+    })
+  })
+
+  it('keeps the aspect ratio for the height prop with absolute left and right', () => {
+    const tree = render(
+      <IconView
+        icon={wide}
+        testID="i"
+        height={20}
+        style={{ position: 'absolute', left: 0, right: 0 }}
+      />
+    ).toJSON() as any
+    expect(flat(find(tree, 'RNSVGSvgView'))).toMatchObject({ width: 40, height: 20 })
+  })
+
+  it('treats an undefined style width as no width', () => {
+    const tree = render(
+      <IconView
+        icon={wide}
+        testID="i"
+        style={{ position: 'absolute', left: 0, right: 0, width: undefined }}
+      />
+    ).toJSON() as any
+    expect(flat(find(tree, 'RNSVGSvgView')).width).toBe('100%')
+  })
 })

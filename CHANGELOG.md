@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1.1 - 2026-12-07
+
+### Fixed
+
+- `IconView` respects a non-numeric `width` or `height` in `style` or `contentStyle` (`'100%'`): the icon is no longer forced to its intrinsic size, so it can fill its container, for raster and SVG icons.
+- An icon with `position: 'absolute'` and both `left` and `right` (or `top` and `bottom`) set, such as `StyleSheet.absoluteFill`, stretches on that axis instead of keeping the intrinsic size.
+
 ## 3.1.0 - 2026-12-07
 
 ### Added

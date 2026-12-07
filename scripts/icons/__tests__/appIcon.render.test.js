@@ -98,4 +98,41 @@ describe('generated AppIcon', () => {
     const { mono } = render({ type: 'flag', color: '#fff', width: 10, height: 12 })
     expect(mono[0].props).toMatchObject({ width: 10, height: 12 })
   })
+
+  it('lets a string style size win over the width and height props on an svg', () => {
+    const { original } = render({
+      type: 'plain',
+      width: 10,
+      height: 12,
+      style: { width: '100%', height: '100%' },
+    })
+    expect(original[0].props).toMatchObject({ width: '100%', height: '100%' })
+  })
+
+  it('fills the parent for an svg stretched by absoluteFill', () => {
+    const { original } = render({
+      type: 'plain',
+      style: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+    })
+    expect(original[0].props).toMatchObject({ width: '100%', height: '100%' })
+  })
+
+  it('keeps the size props over absolute pinning', () => {
+    const { original } = render({
+      type: 'plain',
+      width: 10,
+      style: { position: 'absolute', left: 0, right: 0 },
+    })
+    expect(original[0].props.width).toBe(10)
+  })
+
+  it('keeps numeric width and height props on an svg', () => {
+    const { original } = render({
+      type: 'plain',
+      width: 10,
+      height: 12,
+      style: { opacity: 1 },
+    })
+    expect(original[0].props).toMatchObject({ width: 10, height: 12 })
+  })
 })

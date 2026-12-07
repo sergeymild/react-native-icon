@@ -35,6 +35,15 @@ export type IconViewProps = {
 
 const EMPTY = {};
 
+const isPercentAxis = (style: ViewStyle & ImageStyle, size: 'width' | 'height') =>
+  style[size] !== undefined && typeof style[size] !== 'number';
+
+const isPinned = (
+  style: ViewStyle & ImageStyle,
+  start: 'left' | 'top',
+  end: 'right' | 'bottom'
+) => style.position === 'absolute' && style[start] != null && style[end] != null;
+
 const isWrapperKey = (key: string) =>
   !/^(margin\w*|width|height|alignSelf|position|top|right|bottom|left|zIndex|backgroundColor)$/.test(key);
 
@@ -54,7 +63,21 @@ const IconViewBase = (props: IconViewProps, ref: React.Ref<React.ElementRef<type
 
   // Intrinsic dimensions drive aspect-ratio sizing when only one side is given.
   const meta = ICON_META[props.icon] as IconMeta | undefined;
-  const { width, height } = resolveIconSize({
+  const unsized =
+    props.size === undefined &&
+    explicitWidth === undefined &&
+    explicitHeight === undefined;
+  const freeWidth =
+    props.size === undefined &&
+    props.width === undefined &&
+    (isPercentAxis(flattenedStyle, 'width') ||
+      (unsized && isPinned(flattenedStyle, 'left', 'right')));
+  const freeHeight =
+    props.size === undefined &&
+    props.height === undefined &&
+    (isPercentAxis(flattenedStyle, 'height') ||
+      (unsized && isPinned(flattenedStyle, 'top', 'bottom')));
+  const resolved = resolveIconSize({
     width: explicitWidth,
     height: explicitHeight,
     size: props.size,
@@ -62,6 +85,8 @@ const IconViewBase = (props: IconViewProps, ref: React.Ref<React.ElementRef<type
     intrinsicWidth: meta?.width,
     intrinsicHeight: meta?.height,
   });
+  const width = freeWidth ? undefined : resolved.width;
+  const height = freeHeight ? undefined : resolved.height;
 
   const wrapped =
     ref != null || (hasStyle && Object.keys(flattenedStyle).some(isWrapperKey));
@@ -74,7 +99,14 @@ const IconViewBase = (props: IconViewProps, ref: React.Ref<React.ElementRef<type
       width !== undefined ? { width } : undefined,
       height !== undefined ? { height } : undefined,
     ];
-    contentStyle = props.contentStyle;
+    contentStyle =
+      freeWidth || freeHeight
+        ? [
+            props.contentStyle,
+            freeWidth ? { width: '100%' } : undefined,
+            freeHeight ? { height: '100%' } : undefined,
+          ]
+        : props.contentStyle;
   } else if (hasStyle) {
     contentStyle = [
       props.style,
