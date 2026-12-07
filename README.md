@@ -17,14 +17,14 @@ import { IconView } from 'react-native-typed-icons';
 <IconView icon="heart" size={24} color="#FF3366" />;
 ```
 
-The library scans your project for `.svg`, `.png`, `.jpg` and `.webp` files, generates a typed component from them, and renders SVGs with [`react-native-svg`](https://github.com/software-mansion/react-native-svg). There is no native code and no icon font. The `icon` prop is a union of your file names, so a wrong name is a TypeScript error.
+The library scans your project for `.svg`, `.png`, `.jpg`, `.webp` and `.gif` files, generates a typed component from them, and renders SVGs with [`react-native-svg`](https://github.com/software-mansion/react-native-svg). There is no native code and no icon font. The `icon` prop is a union of your file names, so a wrong name is a TypeScript error.
 
 ## Why react-native-typed-icons
 
 - **Typed icon names.** `icon` autocompletes with every icon you have and fails to compile on a typo. The type is generated from your files, so it never goes stale.
 - **Nothing generated in your repo.** The generated component is written into `node_modules/react-native-typed-icons/src/types/AppIcon.tsx`. You import `IconView` from the package anywhere, regenerate whenever you like, and never commit or review a big generated file. No merge conflicts on it, ever.
 - **One `color` prop recolours an SVG completely.** Fill, stroke or both, detected per icon at generation time. Semi-transparent parts keep their opacity. Multi-colour icons render as drawn, and become a one-colour silhouette as soon as you pass `color`. Gradients and masks are left intact.
-- **One component for SVG, PNG, JPG and WebP.** Rasters are tinted with `tintColor` and support `resizeMode`.
+- **One component for SVG, PNG, JPG, WebP and GIF.** Rasters are tinted with `tintColor` and support `resizeMode`.
 - **Aspect-ratio sizing.** Pass only `width` or only `height` and the other side follows the icon's real proportions.
 - **Accessible by default.** Icons are hidden from screen readers unless you give them an `accessibilityLabel`. `testID`, `nativeID` and `ref` work as you would expect.
 - **Cheap to render.** One native view per icon in the common case. See [Performance](#performance) for real numbers.
@@ -154,7 +154,7 @@ Without `color` a multi-colour icon renders exactly as drawn. With `color` it be
 
 Gradients (`url(#...)` paints) and masks are left as they are. A gradient icon is not flattened to one colour.
 
-#### PNG, JPG and WebP
+#### PNG, JPG, WebP and GIF
 
 Raster icons are tinted with `tintColor`, so `color` and `tint` work too. `resizeMode` defaults to `contain`.
 
@@ -163,6 +163,31 @@ Raster icons are tinted with `tintColor`, so `color` and `tint` work too. `resiz
 ```
 
 `stroke` has no effect on rasters.
+
+GIF files work like the other rasters, including `iconImageSource`. Animated GIFs play on iOS. On Android the app needs Fresco's animated image support (`com.facebook.fresco:animated-gif`) for them to animate; without it a GIF shows its first frame.
+
+If your rasters are stored at a higher density than 1 (say, only the former `@3x` files, without a suffix), generate with `--image-scale 3`. Without `size`, `width` and `height`, `IconView` then renders a raster at pixel size divided by 3. An explicit `scale` prop still wins.
+
+#### Native image sources
+
+Native APIs take an image source, not a component. `iconImageSource` returns one for a raster icon by its typed name. `AppImageIconType` is the union of raster names only, so an SVG name, a renamed file or a typo is a TypeScript error.
+
+```tsx
+import { iconImageSource } from 'react-native-typed-icons';
+
+navigation.setOptions({
+  headerRight: () => null,
+  unstable_headerRightItems: () => [
+    { type: 'button', label: 'Filter', icon: { type: 'image', source: iconImageSource('filter_png') }, onPress },
+  ],
+});
+
+<Marker coordinate={coordinate} image={iconImageSource('pin_png')} />
+
+<ImageBackground source={iconImageSource('card_bg_jpg')} style={styles.card} />
+```
+
+The source is `{ uri, width, height, scale }` with `width` and `height` in points, so a raster stored at 3x keeps its point size. It is built once per icon and cached. SVG icons have no image source: render them with `IconView`.
 
 ### Sizing
 
@@ -217,7 +242,7 @@ const ref = useRef<View>(null);
   your project                           react-native-typed-icons
   ------------                           ------------------------
   src/icons/home.svg          scan
-  src/icons/arrowLeft.svg   --------->   find .svg / .png / .jpg / .webp
+  src/icons/arrowLeft.svg   --------->   find .svg / .png / .jpg / .webp / .gif
   assets/logo.png                              |
                                                v
                                         normalize each SVG in place
@@ -253,7 +278,7 @@ Two files with the same final name stop the generator with an error that names b
 ## CLI
 
 ```sh
-npx typed-icons generate <dir> [--output <dir>] [--ignore <path|glob>]...
+npx typed-icons generate <dir> [--output <dir>] [--ignore <path|glob>]... [--image-scale <n>]
 ```
 
 | Option | Description |
@@ -261,6 +286,7 @@ npx typed-icons generate <dir> [--output <dir>] [--ignore <path|glob>]...
 | `<dir>` | Folder to scan. Required. |
 | `--output`, `-o` | Where to write `AppIcon.tsx`. Default: `src/types` inside the installed package. |
 | `--ignore` | A path or glob relative to `<dir>` to skip. Repeat it for several. Supports `*`, `**` and `?`. |
+| `--image-scale` | The density your raster files are stored at. Default: `1`. With `3`, a 72 px file is 24 points. |
 
 ```sh
 npx typed-icons generate . --ignore "legacy/**" --ignore "**/*.draft.svg"
@@ -284,11 +310,11 @@ The command prints the generated path, the number of SVG and image icons, and ho
 | `size` | `number` | Square size. Wins over `width` and `height`. |
 | `width` | `number` | Width. Without `height`, height follows the aspect ratio. |
 | `height` | `number` | Height. Without `width`, width follows the aspect ratio. |
-| `color` | `string` | Recolours the whole icon (SVG) or tints it (PNG, JPG, WebP). |
+| `color` | `string` | Recolours the whole icon (SVG) or tints it (PNG, JPG, WebP, GIF). |
 | `tint` | `string` | Alias for `color`. `color` wins if both are set. |
 | `stroke` | `string` | Overrides the stroke colour only. |
 | `scale` | `number` | Divides the icon's own size. Ignored when a size is given. |
-| `resizeMode` | `ImageResizeMode` | For PNG, JPG and WebP. Default `contain`. |
+| `resizeMode` | `ImageResizeMode` | For PNG, JPG, WebP and GIF. Default `contain`. |
 | `style` | `StyleProp<ViewStyle>` | Style of the icon. Its `width` and `height` size the icon. |
 | `contentStyle` | `StyleProp<ViewStyle \| ImageStyle>` | Merged after `style`. |
 | `containerStyle` | `StyleProp<ViewStyle>` | Wraps the icon in a `View` with this style. |
@@ -311,6 +337,16 @@ const tabs: { icon: AppIconType; title: string }[] = [
 ];
 ```
 
+### `AppImageIconType` and `iconImageSource`
+
+```ts
+type AppImageIconType = 'back_png' | 'close_jpg'; // raster names only, `never` without rasters
+
+function iconImageSource(icon: AppImageIconType): ImageSourcePropType;
+```
+
+See [Native image sources](#native-image-sources).
+
 ### `ICON_META`
 
 `ICON_META` is a table with the kind of every icon and what the generator learned about it:
@@ -326,7 +362,8 @@ ICON_META.home; // { kind: 'svg', svgType: 'fill', width: 24, height: 24 }
 | `kind` | `'svg'` or `'image'` |
 | `svgType` | `'fill'`, `'stroke'` or `'both'` (SVG only) |
 | `multi` | `true` for multi-colour SVGs |
-| `width`, `height` | intrinsic size |
+| `width`, `height` | intrinsic size in pixels |
+| `scale` | the `--image-scale` the raster was generated with (rasters only) |
 
 ## Performance
 

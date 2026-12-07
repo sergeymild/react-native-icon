@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 - 2026-12-07
+
+### Added
+
+- `iconImageSource(icon)` returns an `ImageSourcePropType` (`{ uri, width, height, scale }`, size in points) for a raster icon, for native stack header items, tab bar icons, map markers, `ImageBackground`, `Animated.Image` and `expo-image`.
+- `.gif` raster icons, next to PNG, JPG and WebP: they get a typed name, work with `IconView` and `iconImageSource`, and `--image-scale` applies to them.
+- `AppImageIconType`: the union of raster icon names only. An SVG name or an unknown name passed to `iconImageSource` is a TypeScript error.
+- `--image-scale <n>` (default `1`): the density the raster files are stored at. It is saved as `scale` in `ICON_META`, and `IconView` renders a raster without an explicit size at pixel size divided by it. An explicit `scale` prop wins.
+
 ## 3.0.0 - 2026-12-07
 
 The library is now published to npm as `react-native-typed-icons` (it was the `react-native-icon` git dependency). See [Migrating from 2.x](README.md#from-2x-react-native-icon).

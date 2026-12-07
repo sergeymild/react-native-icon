@@ -27,7 +27,7 @@ function renderMeta(icon) {
   if (icon.kind === 'image') {
     return `  ${quote(icon.name)}: { kind: 'image', width: ${
       icon.width
-    }, height: ${icon.height} },\n`
+    }, height: ${icon.height}, scale: ${icon.scale} },\n`
   }
   const multi = icon.multi ? ', multi: true' : ''
   const dims =
@@ -44,6 +44,9 @@ function renderAppIcon(model) {
   const images = model.icons.filter((icon) => icon.kind === 'image')
   const names = model.icons.map((icon) => icon.name).sort()
   const types = names.length === 0 ? 'never' : names.map(quote).join(' | ')
+  const imageNames = images.map((icon) => icon.name).sort()
+  const imageTypes =
+    imageNames.length === 0 ? 'never' : imageNames.map(quote).join(' | ')
   const meta = [...svgs, ...images].map(renderMeta).join('')
   const sources = images
     .map(
@@ -62,9 +65,11 @@ function renderAppIcon(model) {
 
   return `/* eslint-disable */
 import React, { forwardRef, memo } from 'react'
-import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+import { Image, ImageResizeMode, ImageSourcePropType, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
 ${renderImports(svgs)}
 export type ${COMPONENT_NAME}Type = ${types}
+
+export type AppImageIconType = ${imageTypes}
 
 export interface ${COMPONENT_NAME}Props {
   readonly type: ${COMPONENT_NAME}Type
@@ -94,13 +99,42 @@ export interface IconMeta {
   multi?: boolean
   width?: number
   height?: number
+  scale?: number
 }
 
 export const ICON_META: Record<${COMPONENT_NAME}Type, IconMeta> = {
 ${meta}}
 
-const IMAGE_SOURCES: Partial<Record<${COMPONENT_NAME}Type, any>> = {
+const IMAGE_SOURCES: Record<AppImageIconType, number> = {
 ${sources}}
+
+const IMAGE_SOURCE_CACHE: Record<string, ImageSourcePropType> = {}
+
+const isImageIcon = (type: ${COMPONENT_NAME}Type): type is AppImageIconType => {
+  const meta: IconMeta = ICON_META[type]
+  return meta.kind === 'image'
+}
+
+export function iconImageSource(icon: AppImageIconType): ImageSourcePropType {
+  const cached = IMAGE_SOURCE_CACHE[icon]
+  if (cached) return cached
+
+  const module = IMAGE_SOURCES[icon]
+  const asset = Image.resolveAssetSource(module)
+  if (!asset || asset.width === undefined || asset.height === undefined) return module
+
+  const meta: IconMeta = ICON_META[icon]
+  const scale = meta.scale ?? 1
+  const source = {
+    uri: asset.uri,
+    width: asset.width / scale,
+    height: asset.height / scale,
+    scale,
+    __packager_asset: true,
+  }
+  IMAGE_SOURCE_CACHE[icon] = source
+  return source
+}
 
 const getSvgIcon = (
   type: ${COMPONENT_NAME}Type,
@@ -140,15 +174,16 @@ const HIDDEN_A11Y = {
 }
 
 const ${COMPONENT_NAME} = (
-  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: ${COMPONENT_NAME}Props,
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale, resizeMode }: ${COMPONENT_NAME}Props,
   ref: React.Ref<React.ElementRef<typeof View>>
 ) => {
   if (isVisible === false) return null
 
   const meta: IconMeta = ICON_META[type]
 
-  let finalWidth = meta.width ? meta.width / scale : undefined
-  let finalHeight = meta.height ? meta.height / scale : undefined
+  const density = scale ?? meta.scale ?? 1
+  let finalWidth = meta.width ? meta.width / density : undefined
+  let finalHeight = meta.height ? meta.height / density : undefined
 
   if (size !== undefined) {
     finalWidth = size
@@ -171,9 +206,7 @@ const ${COMPONENT_NAME} = (
 
   let content: React.ReactElement | null = null
 
-  if (meta.kind === 'svg') {
-    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
-  } else {
+  if (isImageIcon(type)) {
     const source = IMAGE_SOURCES[type]
     const imgWidth = finalWidth ?? 24
     const imgHeight = finalHeight ?? 24
@@ -186,6 +219,8 @@ const ${COMPONENT_NAME} = (
         resizeMode={resizeMode ?? 'contain'}
       />
     )
+  } else {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
   }
 
   if (bare) return content

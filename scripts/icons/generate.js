@@ -3,10 +3,10 @@ const path = require('path')
 const fs = require('fs')
 const { generate } = require('./combinedGenerator')
 
-const USAGE = `Usage: node generate.js <project-folder> [--output <output-folder>] [--ignore <glob-or-dir>]...`
+const USAGE = `Usage: node generate.js <project-folder> [--output <output-folder>] [--ignore <glob-or-dir>]... [--image-scale <n>]`
 
 function parseArgs(args) {
-  const options = { projectDir: null, outDir: null, ignore: [] }
+  const options = { projectDir: null, outDir: null, ignore: [], imageScale: 1 }
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]
     if (arg === '--project' || arg === '-p') {
@@ -15,6 +15,8 @@ function parseArgs(args) {
       options.outDir = args[++i]
     } else if (arg === '--ignore') {
       options.ignore.push(args[++i])
+    } else if (arg === '--image-scale') {
+      options.imageScale = Number(args[++i])
     } else if (!options.projectDir) {
       options.projectDir = arg
     }
@@ -27,7 +29,8 @@ function main(args) {
   if (
     !options.projectDir ||
     options.outDir === undefined ||
-    options.ignore.includes(undefined)
+    options.ignore.includes(undefined) ||
+    !(options.imageScale > 0)
   ) {
     console.error(USAGE)
     return 1
@@ -43,7 +46,12 @@ function main(args) {
     : path.resolve(fs.realpathSync(__dirname), '../../src/types')
 
   try {
-    const result = generate({ projectDir, outDir, ignore: options.ignore })
+    const result = generate({
+      projectDir,
+      outDir,
+      ignore: options.ignore,
+      imageScale: options.imageScale,
+    })
     result.warnings.forEach((warning) => console.warn(warning))
     console.log(`Generated ${result.filePath}`)
     console.log(

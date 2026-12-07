@@ -17,6 +17,7 @@ const WEBP_3X2 = Buffer.from(
   'UklGRhoAAABXRUJQVlA4TA0AAAAvAkAAEAcQERGIiP4HAA==',
   'base64'
 )
+const GIF_3X2 = Buffer.from('R0lGODlhAwACAAAAADs=', 'base64')
 const FILL_SVG =
   '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 4h16v16H4z" fill="#000000"/></svg>'
 const STROKE_SVG =
@@ -65,6 +66,69 @@ describe('sanitizeName', () => {
   })
 })
 
+describe('raster icons', () => {
+  const files = { 'a.svg': FILL_SVG, 'p.png': PNG, 'w.webp': WEBP_3X2 }
+
+  it('limits AppImageIconType to raster names', () => {
+    const { out } = run(files)
+    expect(out).toContain("export type AppIconType = 'a' | 'p' | 'w'")
+    expect(out).toContain("export type AppImageIconType = 'p' | 'w'")
+  })
+
+  it('sorts AppImageIconType names regardless of folder order', () => {
+    const { out } = run({ 'a/z.png': PNG, 'b/y.png': PNG })
+    expect(out).toContain("export type AppImageIconType = 'y' | 'z'")
+  })
+
+  it('makes AppImageIconType never without rasters', () => {
+    const { out } = run({ 'a.svg': FILL_SVG })
+    expect(out).toContain('export type AppImageIconType = never')
+  })
+
+  it('exports iconImageSource next to the require sources', () => {
+    const { out } = run(files)
+    expect(out).toContain('export function iconImageSource(icon: AppImageIconType)')
+    expect(out).toMatch(/IMAGE_SOURCES[^\n]*\n {2}'p': require/)
+    expect(out).not.toMatch(/IMAGE_SOURCES[^}]*'a': require/)
+  })
+
+  it('stores scale 1 by default and the given scale with imageScale', () => {
+    expect(run(files).out).toContain(
+      "'w': { kind: 'image', width: 3, height: 2, scale: 1 }"
+    )
+    const { out } = run(files, { imageScale: 3 })
+    expect(out).toContain("'p': { kind: 'image', width: 1, height: 1, scale: 3 }")
+    expect(out).toContain("'a': { kind: 'svg', svgType: 'fill', width: 24, height: 24 }")
+  })
+
+  it('rejects a bad image scale', () => {
+    expect(() => run(files, { imageScale: 0 })).toThrow('Invalid image scale')
+    expect(() => run(files, { imageScale: NaN })).toThrow('Invalid image scale')
+  })
+
+  it('passes --image-scale through main', () => {
+    const projectDir = project({ 'p.png': PNG })
+    const outDir = tmpDir('icons-out-')
+    jest.spyOn(console, 'log').mockImplementation(() => {})
+    expect(main([projectDir, '-o', outDir, '--image-scale', '2'])).toBe(0)
+    expect(fs.readFileSync(path.join(outDir, 'AppIcon.tsx'), 'utf-8')).toContain(
+      'scale: 2 }'
+    )
+    jest.restoreAllMocks()
+  })
+
+  it.each(['x', '0', '-1'])('fails main on --image-scale %s', (value) => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {})
+    const outDir = tmpDir('icons-out-')
+    const args = [project({ 'p.png': PNG }), '-o', outDir]
+    expect(main([...args, '--image-scale', value])).toBe(1)
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('--image-scale'))
+    expect(fs.existsSync(path.join(outDir, 'AppIcon.tsx'))).toBe(false)
+    jest.restoreAllMocks()
+  })
+})
+
 describe('generate', () => {
   it('returns counts and the written path', () => {
     const { result, outDir } = run({
@@ -90,8 +154,8 @@ describe('generate', () => {
 
   it('records PNG and JPG dimensions and require sources', () => {
     const { out } = run({ 'p.png': PNG, 'j.jpg': PNG })
-    expect(out).toContain("'p': { kind: 'image', width: 1, height: 1 }")
-    expect(out).toContain("'j': { kind: 'image', width: 1, height: 1 }")
+    expect(out).toContain("'p': { kind: 'image', width: 1, height: 1, scale: 1 }")
+    expect(out).toContain("'j': { kind: 'image', width: 1, height: 1, scale: 1 }")
     expect(out).toMatch(/'p': require\('\.\.?\/.*p\.png'\),/)
   })
 
@@ -99,7 +163,7 @@ describe('generate', () => {
     const { out, result } = run({ 'bad.png': 'not an image' })
     expect(result.warnings).toHaveLength(1)
     expect(result.warnings[0]).toContain('bad.png')
-    expect(out).toContain("'bad': { kind: 'image', width: 0, height: 0 }")
+    expect(out).toContain("'bad': { kind: 'image', width: 0, height: 0, scale: 1 }")
   })
 
   it('keeps ArrowLeft.svg and arrow-left.svg apart', () => {
@@ -368,7 +432,7 @@ describe('generate', () => {
       'one.jpeg': PNG,
       'two.PNG': PNG,
       'three.JPG': PNG,
-      'four.gif': PNG,
+      'four.bmp': PNG,
     })
     expect(result.imageCount).toBe(3)
     expect(out).toContain("'one': require(")
@@ -379,14 +443,31 @@ describe('generate', () => {
     const { out, result } = run({ 'w.webp': WEBP_3X2 })
     expect(result.imageCount).toBe(1)
     expect(result.warnings).toEqual([])
-    expect(out).toContain("'w': { kind: 'image', width: 3, height: 2 }")
+    expect(out).toContain("'w': { kind: 'image', width: 3, height: 2, scale: 1 }")
     expect(out).toMatch(/'w': require\('\.\.?\/.*w\.webp'\),/)
   })
 
   it('picks up an upper case webp extension', () => {
     const { out, result } = run({ 'big.WEBP': WEBP_3X2 })
     expect(result.imageCount).toBe(1)
-    expect(out).toContain("'big': { kind: 'image', width: 3, height: 2 }")
+    expect(out).toContain("'big': { kind: 'image', width: 3, height: 2, scale: 1 }")
+  })
+
+  it('records gif dimensions, scale and a require source', () => {
+    const { out, result } = run({ 'a.svg': FILL_SVG, 'g.gif': GIF_3X2 })
+    expect(result.imageCount).toBe(1)
+    expect(result.warnings).toEqual([])
+    expect(out).toContain("export type AppImageIconType = 'g'")
+    expect(out).toContain("'g': { kind: 'image', width: 3, height: 2, scale: 1 }")
+    expect(out).toMatch(/IMAGE_SOURCES[^\n]*\n {2}'g': require\('\.\.?\/.*g\.gif'\)/)
+    const scaled = run({ 'g.gif': GIF_3X2 }, { imageScale: 3 })
+    expect(scaled.out).toContain("'g': { kind: 'image', width: 3, height: 2, scale: 3 }")
+  })
+
+  it('picks up an upper case gif extension', () => {
+    const { out, result } = run({ 'anim.GIF': GIF_3X2 })
+    expect(result.imageCount).toBe(1)
+    expect(out).toContain("'anim': { kind: 'image', width: 3, height: 2, scale: 1 }")
   })
 
   it('types every ref as the portable element ref of View', () => {
@@ -730,19 +811,25 @@ describe('generate.js CLI', () => {
     jest.restoreAllMocks()
   })
 
+  it('parses --image-scale', () => {
+    expect(parseArgs(['p', '--image-scale', '3']).imageScale).toBe(3)
+  })
+
   it('parses positional, --project, --output and --ignore arguments', () => {
     expect(parseArgs(['p'])).toEqual({
       projectDir: 'p',
       outDir: null,
       ignore: [],
+      imageScale: 1,
     })
     expect(
       parseArgs(['-p', 'a', '-o', 'b', '--ignore', 'x', '--ignore', 'y'])
-    ).toEqual({ projectDir: 'a', outDir: 'b', ignore: ['x', 'y'] })
+    ).toEqual({ projectDir: 'a', outDir: 'b', ignore: ['x', 'y'], imageScale: 1 })
     expect(parseArgs(['--project', 'a', '--output', 'b'])).toEqual({
       projectDir: 'a',
       outDir: 'b',
       ignore: [],
+      imageScale: 1,
     })
     expect(parseArgs(['first', 'second']).projectDir).toBe('first')
     expect(parseArgs(['first', '-p', 'second']).projectDir).toBe('second')

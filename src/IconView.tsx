@@ -58,7 +58,7 @@ const IconViewBase = (props: IconViewProps, ref: React.Ref<React.ElementRef<type
     width: explicitWidth,
     height: explicitHeight,
     size: props.size,
-    scale: props.scale,
+    scale: props.scale ?? meta?.scale,
     intrinsicWidth: meta?.width,
     intrinsicHeight: meta?.height,
   });

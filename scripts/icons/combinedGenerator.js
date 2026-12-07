@@ -8,7 +8,7 @@ const { renderAppIcon, COMPONENT_NAME } = require('./template')
 const ROOT_SKIP_DIRS = ['build', 'android', 'ios', 'artifacts']
 const ANY_DEPTH_SKIP_DIRS = ['node_modules', '.git']
 const SVG_EXTENSION = '.svg'
-const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp']
+const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif']
 const MONO_DIR = '__mono__'
 const MONO_PREFIX = '__mono__'
 
@@ -121,7 +121,7 @@ function readImageSize(file, warnings) {
   }
 }
 
-function buildModel({ projectDir, outDir, ignore }) {
+function buildModel({ projectDir, outDir, ignore, imageScale }) {
   const files = scan(
     projectDir,
     createIgnoreMatcher(ignore),
@@ -141,6 +141,7 @@ function buildModel({ projectDir, outDir, ignore }) {
         kind: 'image',
         importPath,
         ...readImageSize(file, warnings),
+        scale: imageScale,
       }
     }
     const result = processSvgFile(file.path)
@@ -194,11 +195,15 @@ function syncMonos(outDir, monos) {
   if (fs.readdirSync(dir).length === 0) fs.rmdirSync(dir)
 }
 
-function generate({ projectDir, outDir, ignore = [] }) {
+function generate({ projectDir, outDir, ignore = [], imageScale = 1 }) {
+  if (!(imageScale > 0)) {
+    throw new Error(`Invalid image scale "${imageScale}": expected a number above 0`)
+  }
   const { model, warnings, modified, monos } = buildModel({
     projectDir,
     outDir,
     ignore,
+    imageScale,
   })
   const filePath = nodePath.join(outDir, `${COMPONENT_NAME}.tsx`)
   const content = renderAppIcon(model)

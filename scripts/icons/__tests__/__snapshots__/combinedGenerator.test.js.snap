@@ -3,13 +3,15 @@
 exports[`generate matches the snapshot for a small icon set 1`] = `
 "/* eslint-disable */
 import React, { forwardRef, memo } from 'react'
-import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+import { Image, ImageResizeMode, ImageSourcePropType, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
 // @ts-ignore
 import Svg0 from '../../fill_icon.svg'
 // @ts-ignore
 import Svg1 from '../../icons/stroke_icon.svg'
 
 export type AppIconType = 'fill_icon' | 'photo' | 'stroke_icon'
+
+export type AppImageIconType = 'photo'
 
 export interface AppIconProps {
   readonly type: AppIconType
@@ -39,16 +41,45 @@ export interface IconMeta {
   multi?: boolean
   width?: number
   height?: number
+  scale?: number
 }
 
 export const ICON_META: Record<AppIconType, IconMeta> = {
   'fill_icon': { kind: 'svg', svgType: 'fill', width: 24, height: 24 },
   'stroke_icon': { kind: 'svg', svgType: 'stroke', width: 16, height: 12 },
-  'photo': { kind: 'image', width: 1, height: 1 },
+  'photo': { kind: 'image', width: 1, height: 1, scale: 1 },
 }
 
-const IMAGE_SOURCES: Partial<Record<AppIconType, any>> = {
+const IMAGE_SOURCES: Record<AppImageIconType, number> = {
   'photo': require('../../photo.png'),
+}
+
+const IMAGE_SOURCE_CACHE: Record<string, ImageSourcePropType> = {}
+
+const isImageIcon = (type: AppIconType): type is AppImageIconType => {
+  const meta: IconMeta = ICON_META[type]
+  return meta.kind === 'image'
+}
+
+export function iconImageSource(icon: AppImageIconType): ImageSourcePropType {
+  const cached = IMAGE_SOURCE_CACHE[icon]
+  if (cached) return cached
+
+  const module = IMAGE_SOURCES[icon]
+  const asset = Image.resolveAssetSource(module)
+  if (!asset || asset.width === undefined || asset.height === undefined) return module
+
+  const meta: IconMeta = ICON_META[icon]
+  const scale = meta.scale ?? 1
+  const source = {
+    uri: asset.uri,
+    width: asset.width / scale,
+    height: asset.height / scale,
+    scale,
+    __packager_asset: true,
+  }
+  IMAGE_SOURCE_CACHE[icon] = source
+  return source
 }
 
 const getSvgIcon = (
@@ -91,15 +122,16 @@ const HIDDEN_A11Y = {
 }
 
 const AppIcon = (
-  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: AppIconProps,
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale, resizeMode }: AppIconProps,
   ref: React.Ref<React.ElementRef<typeof View>>
 ) => {
   if (isVisible === false) return null
 
   const meta: IconMeta = ICON_META[type]
 
-  let finalWidth = meta.width ? meta.width / scale : undefined
-  let finalHeight = meta.height ? meta.height / scale : undefined
+  const density = scale ?? meta.scale ?? 1
+  let finalWidth = meta.width ? meta.width / density : undefined
+  let finalHeight = meta.height ? meta.height / density : undefined
 
   if (size !== undefined) {
     finalWidth = size
@@ -122,9 +154,7 @@ const AppIcon = (
 
   let content: React.ReactElement | null = null
 
-  if (meta.kind === 'svg') {
-    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
-  } else {
+  if (isImageIcon(type)) {
     const source = IMAGE_SOURCES[type]
     const imgWidth = finalWidth ?? 24
     const imgHeight = finalHeight ?? 24
@@ -137,6 +167,8 @@ const AppIcon = (
         resizeMode={resizeMode ?? 'contain'}
       />
     )
+  } else {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
   }
 
   if (bare) return content
@@ -155,7 +187,7 @@ export default memo(forwardRef<React.ElementRef<typeof View>, AppIconProps>(AppI
 exports[`multi-colour icons matches the snapshot for a mixed icon set 1`] = `
 "/* eslint-disable */
 import React, { forwardRef, memo } from 'react'
-import { Image, ImageResizeMode, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
+import { Image, ImageResizeMode, ImageSourcePropType, ImageStyle, StyleProp, View, ViewStyle } from 'react-native'
 // @ts-ignore
 import Svg0 from '../../fill_icon.svg'
 // @ts-ignore
@@ -168,6 +200,8 @@ import Svg2 from '../../icons/two_tone.svg'
 import SvgMono2 from './__mono__/__mono__two_tone.svg'
 
 export type AppIconType = 'fill_icon' | 'flag' | 'two_tone'
+
+export type AppImageIconType = never
 
 export interface AppIconProps {
   readonly type: AppIconType
@@ -197,6 +231,7 @@ export interface IconMeta {
   multi?: boolean
   width?: number
   height?: number
+  scale?: number
 }
 
 export const ICON_META: Record<AppIconType, IconMeta> = {
@@ -205,7 +240,35 @@ export const ICON_META: Record<AppIconType, IconMeta> = {
   'two_tone': { kind: 'svg', svgType: 'both', multi: true, width: 16, height: 16 },
 }
 
-const IMAGE_SOURCES: Partial<Record<AppIconType, any>> = {
+const IMAGE_SOURCES: Record<AppImageIconType, number> = {
+}
+
+const IMAGE_SOURCE_CACHE: Record<string, ImageSourcePropType> = {}
+
+const isImageIcon = (type: AppIconType): type is AppImageIconType => {
+  const meta: IconMeta = ICON_META[type]
+  return meta.kind === 'image'
+}
+
+export function iconImageSource(icon: AppImageIconType): ImageSourcePropType {
+  const cached = IMAGE_SOURCE_CACHE[icon]
+  if (cached) return cached
+
+  const module = IMAGE_SOURCES[icon]
+  const asset = Image.resolveAssetSource(module)
+  if (!asset || asset.width === undefined || asset.height === undefined) return module
+
+  const meta: IconMeta = ICON_META[icon]
+  const scale = meta.scale ?? 1
+  const source = {
+    uri: asset.uri,
+    width: asset.width / scale,
+    height: asset.height / scale,
+    scale,
+    __packager_asset: true,
+  }
+  IMAGE_SOURCE_CACHE[icon] = source
+  return source
 }
 
 const getSvgIcon = (
@@ -249,15 +312,16 @@ const HIDDEN_A11Y = {
 }
 
 const AppIcon = (
-  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale = 1, resizeMode }: AppIconProps,
+  { type, testID, nativeID, accessibilityLabel, style, containerStyle, isVisible, tint, stroke, color, width, height, size, scale, resizeMode }: AppIconProps,
   ref: React.Ref<React.ElementRef<typeof View>>
 ) => {
   if (isVisible === false) return null
 
   const meta: IconMeta = ICON_META[type]
 
-  let finalWidth = meta.width ? meta.width / scale : undefined
-  let finalHeight = meta.height ? meta.height / scale : undefined
+  const density = scale ?? meta.scale ?? 1
+  let finalWidth = meta.width ? meta.width / density : undefined
+  let finalHeight = meta.height ? meta.height / density : undefined
 
   if (size !== undefined) {
     finalWidth = size
@@ -280,9 +344,7 @@ const AppIcon = (
 
   let content: React.ReactElement | null = null
 
-  if (meta.kind === 'svg') {
-    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
-  } else {
+  if (isImageIcon(type)) {
     const source = IMAGE_SOURCES[type]
     const imgWidth = finalWidth ?? 24
     const imgHeight = finalHeight ?? 24
@@ -295,6 +357,8 @@ const AppIcon = (
         resizeMode={resizeMode ?? 'contain'}
       />
     )
+  } else {
+    content = getSvgIcon(type, tint, stroke, color, finalWidth, finalHeight, style, root)
   }
 
   if (bare) return content

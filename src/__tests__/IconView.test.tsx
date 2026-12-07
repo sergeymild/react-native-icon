@@ -2,6 +2,7 @@ import React from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { configure, render } from '@testing-library/react-native'
 import { IconView } from '../IconView'
+import { ICON_META } from '../index'
 
 configure({ defaultIncludeHiddenElements: true })
 
@@ -430,6 +431,44 @@ describe('IconView colours', () => {
 })
 
 describe('IconView raster icons', () => {
+  describe('stored at a higher density', () => {
+    const meta = (ICON_META as any).photo_png
+    const original = meta.scale
+
+    beforeEach(() => {
+      meta.scale = 3
+    })
+
+    afterEach(() => {
+      meta.scale = original
+    })
+
+    it('renders the pixel size divided by the stored scale', () => {
+      const { UNSAFE_getByType } = render(<IconView icon={photo} />)
+      const expected = Math.round((meta.width as number) / 3)
+      expect(UNSAFE_getByType(Image).props.style[0]).toMatchObject({
+        width: expected,
+        height: Math.round((meta.height as number) / 3),
+      })
+    })
+
+    it('lets an explicit scale win', () => {
+      const { UNSAFE_getByType } = render(<IconView icon={photo} scale={1} />)
+      expect(UNSAFE_getByType(Image).props.style[0]).toMatchObject({
+        width: meta.width,
+        height: meta.height,
+      })
+    })
+
+    it('lets size win', () => {
+      const { UNSAFE_getByType } = render(<IconView icon={photo} size={10} />)
+      expect(UNSAFE_getByType(Image).props.style[0]).toMatchObject({
+        width: 10,
+        height: 10,
+      })
+    })
+  })
+
   it('renders an Image sized by size', () => {
     const { UNSAFE_getByType } = render(<IconView icon={photo} size={30} />)
     const image = UNSAFE_getByType(Image)

@@ -1,4 +1,4 @@
 export {IconView} from './IconView'
 export type {AppIconType, IconViewProps} from './IconView'
-export {ICON_META} from './types/AppIcon'
-export type {IconMeta} from './types/AppIcon'
+export {ICON_META, iconImageSource} from './types/AppIcon'
+export type {AppImageIconType, IconMeta} from './types/AppIcon'

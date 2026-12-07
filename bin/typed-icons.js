@@ -5,12 +5,12 @@ const pkg = require('../package.json')
 const HELP = `typed-icons ${pkg.version}
 
 Usage:
-  typed-icons generate <dir> [--output <dir>] [--ignore <glob-or-dir>]...
+  typed-icons generate <dir> [--output <dir>] [--ignore <glob-or-dir>]... [--image-scale <n>]
   typed-icons --help
   typed-icons --version
 
 Commands:
-  generate    Scan <dir> for SVG/PNG/JPG/WebP files and write the typed AppIcon
+  generate    Scan <dir> for SVG/PNG/JPG/WebP/GIF files and write the typed AppIcon
               module into react-native-typed-icons (or into --output).`
 
 const [command, ...rest] = process.argv.slice(2)
