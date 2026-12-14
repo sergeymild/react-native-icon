@@ -300,6 +300,31 @@ node node_modules/react-native-typed-icons/scripts/icons/generate.js <dir>
 
 The command prints the generated path, the number of SVG and image icons, and how many SVG files it rewrote. The exit code is `1` on any error, including a missing folder and duplicate names. The output is deterministic: the same files give a byte-identical `AppIcon.tsx`, and an empty folder generates a component with no icons (`AppIconType` is `never`).
 
+### Finding unused icons
+
+Metro has no tree-shaking, and the generated component imports every icon file, so an icon the app never uses still ships in the bundle. `unused` lists them:
+
+```sh
+npx typed-icons unused <dir> [--src <path>]... [--ignore <path|glob>]... [--ignore-name <name>]... [--output <dir>] [--delete]
+```
+
+| Option | Description |
+| --- | --- |
+| `<dir>` | The same icons folder you pass to `generate`. Required. |
+| `--src` | A folder or file with your app code. Repeat it for several. Default: `src`. Scans `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs`, skipping `node_modules` and folders that start with a dot. Symlinked folders are followed. |
+| `--ignore` | Same as in `generate`: files it skips are not icons, so they are not reported. |
+| `--ignore-name` | An icon name to treat as used. Repeat it for several. |
+| `--output` | The same `--output` you pass to `generate`. The generated `AppIcon.tsx` there is not read as code, and the `__mono__` folder there is not scanned for icons. Default: the same default as `generate`. |
+| `--delete` | Delete the unused files instead of listing them. |
+
+An icon counts as used when its name (the same name `generate` gives it, such as `arrow_left` for `arrow-left.svg`) appears in the code as a word between identical quotes: `"arrow_left"`, `'arrow_left'` or `` `arrow_left` ``, also inside `${}` of a template. This covers `icon="arrow_left"`, `iconImageSource('arrow_left')` and names kept as values in a map or an array. A name that appears only as an unquoted object key (`{ arrow_left: ... }` read with `Object.keys`) is not seen either. Point `--src` at all of your app code (`--src .` is fine): an icon used only in a folder left out of `--src` is reported as unused, and `--delete` would remove it. A name built at runtime (`` `arrow_${dir}` ``) is not seen: list those icons with `--ignore-name`.
+
+Without `--delete` the command prints the unused files and exits with `1` if there are any, so it works as a CI step. With `--delete` it removes them and exits with `0`; run `typed-icons generate` again afterwards. A missing folder or `--src` path, or a file or folder it cannot read, prints an error and exits with `2`.
+
+```sh
+npx typed-icons unused src/icons --src src --ignore-name arrow_left --ignore-name arrow_right
+```
+
 ## API
 
 ### `IconView` props

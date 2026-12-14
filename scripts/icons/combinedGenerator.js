@@ -223,6 +223,8 @@ function generate({ projectDir, outDir, ignore = [], imageScale = 1 }) {
 
 module.exports = {
   generate,
+  scan,
+  MONO_DIR,
   sanitizeName,
   toImportPath,
   createIgnoreMatcher,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.0 - 2026-12-14
+
+### Added
+
+- `typed-icons unused <dir>` lists the icons in `<dir>` that the app code never references by name, so they can be removed from the bundle. `--src` sets the code folders (default `src`), `--ignore` works as in `generate`, `--ignore-name` marks names that only exist at runtime as used, and `--output` takes the same value as in `generate`, so the generated `AppIcon.tsx` does not count as usage, and `--delete` removes the unused files. It exits with `1` when it finds any, so it can run in CI; read errors exit with `2`.
+
 ## 3.1.1 - 2026-12-07
 
 ### Fixed
